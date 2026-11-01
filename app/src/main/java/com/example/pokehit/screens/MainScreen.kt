@@ -1,4 +1,4 @@
-package com.example.pokehit.screens
+    package com.example.pokehit.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.example.pokehit.R
 import com.example.pokehit.mvi.MainIntent
 import com.example.pokehit.mvi.MainState
+import com.example.pokehit.screens.component.ErrorMessage
 import com.example.pokehit.screens.component.PokemonItem
 import com.example.pokehit.screens.component.SearchBar
 
@@ -120,10 +121,9 @@ fun MainScreen(
 
                 // Показываем сообщение об ошибке
                 state.error != null -> {
-                    Text(
-                        text = "Ошибка: ${state.error}",
-                        modifier = Modifier.align(Alignment.Center),
-                        color = MaterialTheme.colorScheme.error
+                    ErrorMessage(
+                        error = state.error,
+                        onRetry = { onIntent(MainIntent.Refresh) }
                     )
                 }
 

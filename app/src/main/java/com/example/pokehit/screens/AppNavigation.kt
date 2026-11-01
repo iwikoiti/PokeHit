@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -27,6 +28,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.pokehit.PokeHitApplication
 import com.example.pokehit.R
 import com.example.pokehit.mvi.MainIntent
 import com.example.pokehit.screens.component.FilterBottomSheet
@@ -48,11 +50,12 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
     val mainState by mainViewModel.state.collectAsState()
+    val container = (LocalContext.current.applicationContext as PokeHitApplication).container
 
     var showFilterSheet by remember { mutableStateOf(false) }
 
     val favoritesViewModel: FavoritesViewModel = viewModel(
-        factory = FavoritesViewModelFactory(mainViewModel.repository)
+        factory = FavoritesViewModelFactory(container.favoritesUseCases)
     )
     val favoritesState by favoritesViewModel.state.collectAsState()
 
@@ -134,7 +137,8 @@ fun AppNavigation(
                 val pokemonId = backStackEntry.arguments?.getInt("pokemonId") ?: return@composable
 
                 val detailViewModel: DetailViewModel = viewModel(
-                    factory = DetailViewModelFactory(mainViewModel.repository)
+                    key = "detail_$pokemonId",
+                    factory = DetailViewModelFactory(container.detailUseCases)
                 )
                 val detailState by detailViewModel.state.collectAsState()
 

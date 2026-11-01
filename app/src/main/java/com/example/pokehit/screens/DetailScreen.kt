@@ -43,6 +43,7 @@ import com.example.pokehit.model.DetailedPokemon
 import com.example.pokehit.model.PokemonStat
 import com.example.pokehit.mvi.DetailIntent
 import com.example.pokehit.mvi.DetailState
+import com.example.pokehit.screens.component.ErrorMessage
 import com.example.pokehit.screens.component.TypeChip
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,10 +113,9 @@ fun DetailScreen(
                 }
 
                 state.error != null -> {
-                    Text(
-                        text = "Ошибка: ${state.error}",
-                        modifier = Modifier.align(Alignment.Center),
-                        color = MaterialTheme.colorScheme.error
+                    ErrorMessage(
+                        error = state.error,
+                        onRetry = { onIntent(DetailIntent.LoadPokemon(pokemonId)) }
                     )
                 }
 

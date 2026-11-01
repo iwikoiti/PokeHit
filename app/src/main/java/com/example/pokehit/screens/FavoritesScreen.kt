@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pokehit.mvi.FavoritesIntent
 import com.example.pokehit.mvi.FavoritesState
+import com.example.pokehit.mvi.MainIntent
+import com.example.pokehit.screens.component.ErrorMessage
 import com.example.pokehit.screens.component.PokemonItem
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,9 +59,9 @@ fun FavoritesScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "Ошибка: ${state.error}",
-                        color = MaterialTheme.colorScheme.error
+                    ErrorMessage(
+                        error = state.error,
+                        onRetry = { onIntent(FavoritesIntent.Refresh) }
                     )
                 }
             }

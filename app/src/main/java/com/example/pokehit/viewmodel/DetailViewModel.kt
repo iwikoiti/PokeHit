@@ -3,9 +3,11 @@ package com.example.pokehit.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.pokehit.DetailUseCases
+import com.example.pokehit.api.ApiResult
 import com.example.pokehit.mvi.DetailIntent
 import com.example.pokehit.mvi.DetailState
-import com.example.pokehit.repository.PokemonRepository
+import com.example.pokehit.screens.component.userMessage
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class DetailViewModel(
-    private val repository: PokemonRepository
+    private val useCases: DetailUseCases
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DetailState())
@@ -22,14 +24,10 @@ class DetailViewModel(
 
     private val _intent = MutableSharedFlow<DetailIntent>()
 
-    init {
-        collectIntents()
-    }
+    init { collectIntents() }
 
     fun sendIntent(intent: DetailIntent) {
-        viewModelScope.launch {
-            _intent.emit(intent)
-        }
+        viewModelScope.launch { _intent.emit(intent) }
     }
 
     private fun collectIntents() {
@@ -46,41 +44,30 @@ class DetailViewModel(
     private fun loadPokemon(pokemonId: Int) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-
-            try {
-                val pokemon = repository.loadPokemonDetails(pokemonId)
-                val isFavorite = repository.isFavorite(pokemonId)
-
-                _state.update {
-                    it.copy(
-                        pokemon = pokemon,
-                        isFavorite = isFavorite,
-                        isLoading = false
-                    )
+            val isFavorite = useCases.isFavorite(pokemonId)
+            when (val result = useCases.loadPokemonDetails(pokemonId)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(pokemon = result.data, isFavorite = isFavorite, isLoading = false)
                 }
-            } catch (e: Exception) {
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        error = e.message ?: "Unknown error"
-                    )
+                is ApiResult.Error -> {
+                    _state.update { it.copy(isLoading = false, error = userMessage(result.exception)) }
+                    Log.e("DetailViewModel", "loadPokemon failed", result.exception)
                 }
-                Log.e("DetailViewModel", "Error loading pokemon", e)
             }
         }
     }
 
     private fun toggleFavorite(pokemonId: Int) {
         viewModelScope.launch {
-            val currentFavorite = _state.value.isFavorite
-
-            if (currentFavorite) {
-                repository.removeFromFavorites(pokemonId)
-            } else {
-                repository.addToFavorites(pokemonId)
+            when (val result = useCases.toggleFavorite(pokemonId)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(isFavorite = !it.isFavorite) }
+                }
+                is ApiResult.Error -> {
+                    _state.update { it.copy(error = "Не удалось обновить избранное: ${result.message}") }
+                    Log.e("DetailViewModel", "toggleFavorite failed for $pokemonId", result.exception)
+                }
             }
-
-            _state.update { it.copy(isFavorite = !currentFavorite) }
         }
     }
 }

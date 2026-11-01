@@ -5,9 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.pokehit.api.ApiClient
-import com.example.pokehit.database.AppDatabase
-import com.example.pokehit.repository.PokemonRepository
 import com.example.pokehit.screens.AppNavigation
 import com.example.pokehit.ui.theme.PokeHitTheme
 import com.example.pokehit.viewmodel.MainViewModel
@@ -18,18 +15,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val database = AppDatabase.getDatabase(this)
-        val repository = PokemonRepository(ApiClient.apiService, database)
+        val container = (application as PokeHitApplication).container
 
         setContent {
             PokeHitTheme {
                 val mainViewModel: MainViewModel = viewModel(
-                    factory = MainViewModelFactory(repository)
+                    factory = MainViewModelFactory(container.mainUseCases)
                 )
-
-                AppNavigation(
-                    mainViewModel = mainViewModel
-                )
+                AppNavigation(mainViewModel = mainViewModel)
             }
         }
     }
