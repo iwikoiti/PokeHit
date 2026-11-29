@@ -24,7 +24,7 @@ fun TypeChip(
         text = typeName,
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,
-        color = Color.White,
+        color = TypeColors.getTextColor(type),
         modifier = modifier
             .background(
                 color = backgroundColor,

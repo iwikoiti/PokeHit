@@ -2,10 +2,13 @@ package com.example.pokehit.screens.component
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.pokehit.model.TypeColors
 
 @Composable
 fun TypeFilterChip(
@@ -14,6 +17,8 @@ fun TypeFilterChip(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val typeColor = TypeColors.getColor(type)
+
     FilterChip(
         onClick = onToggle,
         label = {
@@ -23,6 +28,12 @@ fun TypeFilterChip(
             )
         },
         selected = isSelected,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = typeColor.copy(alpha = 0.20f),
+            labelColor = MaterialTheme.colorScheme.onSurface,
+            selectedContainerColor = typeColor,
+            selectedLabelColor = TypeColors.getTextColor(type)
+        ),
         modifier = modifier
     )
 }

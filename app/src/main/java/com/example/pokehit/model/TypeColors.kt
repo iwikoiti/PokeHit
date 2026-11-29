@@ -1,6 +1,7 @@
 package com.example.pokehit.model
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 object TypeColors {
     private val typeColorMap = mapOf(
@@ -26,5 +27,10 @@ object TypeColors {
 
     fun getColor(type: String): Color {
         return typeColorMap[type.lowercase()] ?: Color(0xFF68A090)
+    }
+
+    fun getTextColor(type: String): Color {
+        val background = getColor(type)
+        return if (background.luminance() > 0.5f) Color(0xFF1C1B1F) else Color.White
     }
 }
