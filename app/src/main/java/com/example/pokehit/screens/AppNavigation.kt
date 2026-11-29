@@ -29,9 +29,10 @@ import com.example.pokehit.mvi.MainIntent
 import com.example.pokehit.screens.component.FilterBottomSheet
 import com.example.pokehit.viewmodel.DetailViewModel
 import com.example.pokehit.viewmodel.DetailViewModelFactory
+import com.example.pokehit.viewmodel.MainViewModel
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.pokehit.viewmodel.FavoritesViewModel
 import com.example.pokehit.viewmodel.FavoritesViewModelFactory
-import com.example.pokehit.viewmodel.MainViewModel
 
 sealed class Screen(val route: String, val title: String, val icon: Int) {
     object Home : Screen("main", "Главная", R.drawable.baseline_home_24)
@@ -47,12 +48,10 @@ fun AppNavigation(
     val mainState by mainViewModel.state.collectAsStateWithLifecycle()
     val container = (LocalContext.current.applicationContext as PokeHitApplication).container
 
-    var showFilterSheet by remember { mutableStateOf(false) }
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
-    val favoritesViewModel: FavoritesViewModel = viewModel(
-        factory = FavoritesViewModelFactory(container.favoritesUseCases)
-    )
-    val favoritesState by favoritesViewModel.state.collectAsStateWithLifecycle()
+    var showFilterSheet by remember { mutableStateOf(false) }
 
     val items = listOf(
         Screen.Home,
@@ -75,7 +74,7 @@ fun AppNavigation(
                             )
                         },
                         label = { Text(screen.title) },
-                        selected = navController.currentDestination?.route == screen.route,
+                        selected = currentRoute == screen.route,
                         onClick = {
                             navController.navigate(screen.route) {
                                 popUpTo(Screen.Home.route) {
@@ -111,6 +110,11 @@ fun AppNavigation(
             }
 
             composable(Screen.Favorites.route) {
+                val favoritesViewModel: FavoritesViewModel = viewModel(
+                    factory = FavoritesViewModelFactory(container.favoritesUseCases)
+                )
+                val favoritesState by favoritesViewModel.state.collectAsStateWithLifecycle()
+
                 FavoritesScreen(
                     state = favoritesState,
                     onIntent = { intent ->
