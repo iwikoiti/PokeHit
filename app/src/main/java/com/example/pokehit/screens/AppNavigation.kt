@@ -166,12 +166,8 @@ fun AppNavigation(
                     }
                     mainViewModel.sendIntent(MainIntent.UpdateSelectedTypes(newSet))
                 },
-                onApply = {
-                    showFilterSheet = false
-                },
                 onClearAll = {
-                    mainViewModel.sendIntent(MainIntent.ResetFilters)
-                    showFilterSheet = false
+                    mainViewModel.sendIntent(MainIntent.UpdateSelectedTypes(emptySet()))
                 },
                 onDismiss = {
                     showFilterSheet = false
