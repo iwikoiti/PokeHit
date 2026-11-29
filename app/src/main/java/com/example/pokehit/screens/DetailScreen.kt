@@ -45,6 +45,7 @@ import com.example.pokehit.mvi.DetailIntent
 import com.example.pokehit.mvi.DetailState
 import com.example.pokehit.screens.component.ErrorMessage
 import com.example.pokehit.screens.component.TypeChip
+import com.example.pokehit.screens.component.InlineErrorMessage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,6 +125,18 @@ fun DetailScreen(
                     ErrorMessage(
                         error = state.error,
                         onRetry = { onIntent(DetailIntent.LoadPokemon(pokemonId)) }
+                    )
+                }
+            }
+
+            if (state.pokemon != null) {
+                state.favoriteError?.let { message ->
+                    InlineErrorMessage(
+                        error = message,
+                        onRetry = { onIntent(DetailIntent.ToggleFavorite(pokemonId)) },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(8.dp)
                     )
                 }
             }

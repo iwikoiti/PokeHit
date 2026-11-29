@@ -6,5 +6,6 @@ data class DetailState(
     val pokemon: DetailedPokemon? = null,
     val isFavorite: Boolean = false,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val favoriteError: String? = null
 )

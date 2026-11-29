@@ -67,7 +67,7 @@ class PokemonRepositoryImpl(
 
         while (true) {
             val page = apiService.getPokemonList(pageSize, offset)
-            all += page.results
+            all += page.results.filter { it.id > 0 }
             offset += pageSize
 
             if (page.results.isEmpty() || page.results.size < pageSize || all.size >= page.count) {

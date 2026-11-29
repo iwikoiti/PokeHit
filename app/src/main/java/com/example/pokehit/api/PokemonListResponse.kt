@@ -14,6 +14,7 @@ data class PokemonListItem(
     @SerializedName("url") val url: String
 ) {
     // Извлекаем ID из URL ("https://pokeapi.co/api/v2/pokemon/25/")
+    // Не падаем на нестандартном URL: такие записи отфильтруются в репозитории
     val id: Int
-        get() = url.trimEnd('/').split("/").last().toInt()
+        get() = url.trimEnd('/').substringAfterLast('/').toIntOrNull() ?: 0
 }

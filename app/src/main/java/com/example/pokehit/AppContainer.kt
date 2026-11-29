@@ -50,7 +50,8 @@ class AppContainer(context: Context) {
     val detailUseCases = DetailUseCases(
         loadPokemonDetails = loadPokemonDetailsUseCase,
         isFavorite = isFavoriteUseCase,
-        toggleFavorite = toggleFavoriteUseCase
+        toggleFavorite = toggleFavoriteUseCase,
+        observeFavoriteIds = observeFavoriteIdsUseCase
     )
 
     val favoritesUseCases = FavoritesUseCases(
@@ -71,7 +72,8 @@ data class MainUseCases(
 data class DetailUseCases(
     val loadPokemonDetails: ILoadPokemonDetailsUseCase,
     val isFavorite: IIsFavoriteUseCase,
-    val toggleFavorite: IToggleFavoriteUseCase
+    val toggleFavorite: IToggleFavoriteUseCase,
+    val observeFavoriteIds: IObserveFavoriteIdsUseCase
 )
 
 data class FavoritesUseCases(

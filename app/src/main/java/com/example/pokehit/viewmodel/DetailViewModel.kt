@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 class DetailViewModel(
     private val useCases: DetailUseCases
@@ -23,6 +24,7 @@ class DetailViewModel(
     val state: StateFlow<DetailState> = _state.asStateFlow()
 
     private val _intent = MutableSharedFlow<DetailIntent>()
+    private var favoriteJob: Job? = null
 
     init { collectIntents() }
 
@@ -42,12 +44,14 @@ class DetailViewModel(
     }
 
     private fun loadPokemon(pokemonId: Int) {
+        observeFavoriteState(pokemonId)
+
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            val isFavorite = useCases.isFavorite(pokemonId)
             when (val result = useCases.loadPokemonDetails(pokemonId)) {
                 is ApiResult.Success -> _state.update {
-                    it.copy(pokemon = result.data, isFavorite = isFavorite, isLoading = false)
+                    // isFavorite сюда не пишем — им владеет Flow ниже
+                    it.copy(pokemon = result.data, isLoading = false)
                 }
                 is ApiResult.Error -> {
                     _state.update { it.copy(isLoading = false, error = userMessage(result.exception)) }
@@ -57,14 +61,24 @@ class DetailViewModel(
         }
     }
 
+    private fun observeFavoriteState(pokemonId: Int) {
+        favoriteJob?.cancel()
+        favoriteJob = viewModelScope.launch {
+            useCases.observeFavoriteIds().collect { ids ->
+                _state.update { it.copy(isFavorite = pokemonId in ids) }
+            }
+        }
+    }
+
     private fun toggleFavorite(pokemonId: Int) {
         viewModelScope.launch {
             when (val result = useCases.toggleFavorite(pokemonId)) {
                 is ApiResult.Success -> {
-                    _state.update { it.copy(isFavorite = !it.isFavorite) }
+                    // флаг обновит observeFavoriteState
+                    _state.update { it.copy(favoriteError = null) }
                 }
                 is ApiResult.Error -> {
-                    _state.update { it.copy(error = "Не удалось обновить избранное: ${result.message}") }
+                    _state.update { it.copy(favoriteError = userMessage(result.exception)) }
                     Log.e("DetailViewModel", "toggleFavorite failed for $pokemonId", result.exception)
                 }
             }
