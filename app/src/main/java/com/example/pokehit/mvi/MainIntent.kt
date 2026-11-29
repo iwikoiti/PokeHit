@@ -20,4 +20,9 @@ sealed class MainIntent {
 
     // Ручное обновление
     object Refresh : MainIntent()
+
+    object OpenFilterSheet : MainIntent()
+
+    object CloseFilterSheet : MainIntent()
+
 }

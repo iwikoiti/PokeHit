@@ -1,5 +1,6 @@
 package com.example.pokehit.screens.component
 
+import com.example.pokehit.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +47,7 @@ fun FilterBottomSheet(
         ) {
             // Заголовок
             Text(
-                text = "Фильтр по типам",
+                text = stringResource(R.string.filter_title),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -80,7 +82,7 @@ fun FilterBottomSheet(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     TextButton(onClick = onClearAll) {
-                        Text("Сбросить всё")
+                        Text(stringResource(R.string.filter_reset_all))
                     }
                 }
             }

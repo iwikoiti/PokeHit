@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun ErrorMessage(
@@ -46,10 +47,10 @@ fun ErrorMessage(
         Button(onClick = onRetry) {
             Icon(
                 painter = painterResource(R.drawable.baseline_autorenew_24),
-                contentDescription = "Обновить"
+                contentDescription = stringResource(R.string.refresh)
             )
             Spacer(Modifier.width(8.dp))
-            Text("Обновить")
+            Text(stringResource(R.string.refresh))
         }
     }
 }
@@ -79,7 +80,7 @@ fun InlineErrorMessage(
             )
             TextButton(onClick = onRetry) {
                 Text(
-                    text = "Повторить",
+                    text = stringResource(R.string.retry),
                     color = MaterialTheme.colorScheme.onErrorContainer
                 )
             }

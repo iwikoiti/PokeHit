@@ -1,3 +1,34 @@
 <resources>
     <string name="app_name">PokeHit</string>
+
+    <string name="nav_home">Главная</string>
+    <string name="nav_favorites">Избранное</string>
+
+    <string name="filter">Фильтр</string>
+    <string name="filter_title">Фильтр по типам</string>
+    <string name="filter_reset_all">Сбросить всё</string>
+
+    <string name="search">Поиск</string>
+    <string name="search_hint">Поиск покемона...</string>
+    <string name="clear">Очистить</string>
+    <string name="close_search">Закрыть поиск</string>
+
+    <string name="loading">Загрузка...</string>
+    <string name="nothing_found">Ничего не найдено по вашему запросу</string>
+    <string name="no_pokemons">Нет покемонов</string>
+    <string name="no_favorites">Нет избранных покемонов</string>
+
+    <string name="back">Назад</string>
+    <string name="favorite">Избранное</string>
+    <string name="refresh">Обновить</string>
+    <string name="retry">Повторить</string>
+
+    <string name="physical_stats">Физические характеристики</string>
+    <string name="height">Рост</string>
+    <string name="weight">Вес</string>
+    <string name="base_experience">Базовый опыт</string>
+    <string name="base_stats">Базовые характеристики</string>
+    <string name="abilities">Способности</string>
+    <string name="gallery">Галерея</string>
+    <string name="description">Описание</string>
 </resources>

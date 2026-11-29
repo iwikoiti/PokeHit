@@ -1,4 +1,5 @@
 package com.example.pokehit.screens
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -10,9 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -50,8 +48,6 @@ fun AppNavigation(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-
-    var showFilterSheet by remember { mutableStateOf(false) }
 
     val items = listOf(
         Screen.Home,
@@ -104,7 +100,7 @@ fun AppNavigation(
                         navController.navigate("detail/$pokemonId")
                     },
                     onFilterClick = {
-                        showFilterSheet = true
+                        mainViewModel.sendIntent(MainIntent.OpenFilterSheet)
                     }
                 )
             }
@@ -152,7 +148,7 @@ fun AppNavigation(
                 )
             }
         }
-        if (showFilterSheet) {
+        if (mainState.showFilterSheet) {
             FilterBottomSheet(
                 availableTypes = mainState.availableTypes,
                 selectedTypes = mainState.selectedTypes,
@@ -168,7 +164,7 @@ fun AppNavigation(
                     mainViewModel.sendIntent(MainIntent.UpdateSelectedTypes(emptySet()))
                 },
                 onDismiss = {
-                    showFilterSheet = false
+                    mainViewModel.sendIntent(MainIntent.CloseFilterSheet)
                 }
             )
         }

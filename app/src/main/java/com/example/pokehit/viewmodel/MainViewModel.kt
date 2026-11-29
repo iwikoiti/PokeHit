@@ -55,6 +55,8 @@ class MainViewModel(
                     is MainIntent.UpdateSelectedTypes -> updateSelectedTypes(intent.types)
                     is MainIntent.ResetFilters -> resetFilters()
                     is MainIntent.Refresh -> refresh()
+                    is MainIntent.OpenFilterSheet -> _state.update { it.copy(showFilterSheet = true) }
+                    is MainIntent.CloseFilterSheet -> _state.update { it.copy(showFilterSheet = false) }
                 }
             }
         }

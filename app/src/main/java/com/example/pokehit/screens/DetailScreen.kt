@@ -48,7 +48,6 @@ import com.example.pokehit.screens.component.TypeChip
 import com.example.pokehit.screens.component.InlineErrorMessage
 import com.example.pokehit.model.toPokemonDisplayName
 import androidx.compose.ui.res.stringResource
-import com.example.pokehit.model.toPokemonDisplayName
 import java.util.Locale
 
 
@@ -75,14 +74,14 @@ fun DetailScreen(
                 title = {
                     Text(
                         text = state.pokemon?.basicInfo?.name?.toPokemonDisplayName()
-                            ?: "Загрузка..."
+                            ?: stringResource(R.string.loading)
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(id = R.drawable.baseline_arrow_back_24),
-                            contentDescription = "Назад"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 },
@@ -98,7 +97,7 @@ fun DetailScreen(
                                     id = if (state.isFavorite) R.drawable.baseline_favorite_24
                                     else R.drawable.outline_favorite_24
                                 ),
-                                contentDescription = "Избранное"
+                                contentDescription = stringResource(R.string.favorite)
                             )
                         }
                     }
@@ -190,7 +189,7 @@ private fun DetailContent(
                 modifier = Modifier.padding(16.dp)
             ) {
                 Text(
-                    text = "Физические характеристики",
+                    text = stringResource(R.string.physical_stats),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -203,7 +202,7 @@ private fun DetailContent(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "Рост")
+                    Text(text = stringResource(R.string.height))
                     Text(text = "$heightText м")
                 }
                 Spacer(modifier = Modifier.height(4.dp))
@@ -211,7 +210,7 @@ private fun DetailContent(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "Вес")
+                    Text(text = stringResource(R.string.weight))
                     Text(text = "$weightText кг")
                 }
                 pokemon.baseExperience?.let { xp ->
@@ -220,7 +219,7 @@ private fun DetailContent(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(text = "Базовый опыт")
+                        Text(text = stringResource(R.string.base_experience))
                         Text(text = xp.toString())
                     }
                 }
@@ -238,7 +237,7 @@ private fun DetailContent(
                 modifier = Modifier.padding(16.dp)
             ) {
                 Text(
-                    text = "Базовые характеристики",
+                    text = stringResource(R.string.base_stats),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -262,7 +261,7 @@ private fun DetailContent(
                 modifier = Modifier.padding(16.dp)
             ) {
                 Text(
-                    text = "Способности",
+                    text = stringResource(R.string.abilities),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -285,7 +284,7 @@ private fun DetailContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Галерея",
+            text = stringResource(R.string.gallery),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
@@ -327,7 +326,7 @@ private fun DetailContent(
                     modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
-                        text = "Описание",
+                        text = stringResource(R.string.description),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
