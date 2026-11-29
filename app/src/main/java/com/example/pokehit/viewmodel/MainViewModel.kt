@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 
 class MainViewModel(
     private val useCases: MainUseCases
@@ -21,17 +23,21 @@ class MainViewModel(
 
     companion object {
         private const val PAGE_SIZE = 50
+        private const val SEARCH_DEBOUNCE_MS = 300L
     }
 
     private val _state = MutableStateFlow(MainState())
     val state: StateFlow<MainState> = _state.asStateFlow()
 
     private val _intent = MutableSharedFlow<MainIntent>()
+    private var firstPageJob: Job? = null
+    private var nextPageJob: Job? = null
+    private var searchJob: Job? = null
 
     init {
         collectIntents()
         observeFavorites()
-        loadPokemons()
+        loadFirstPage()
     }
 
     fun sendIntent(intent: MainIntent) {
@@ -42,7 +48,7 @@ class MainViewModel(
         viewModelScope.launch {
             _intent.collect { intent ->
                 when (intent) {
-                    is MainIntent.LoadPokemons -> loadPokemons()
+                    is MainIntent.LoadPokemons -> loadFirstPage()
                     is MainIntent.LoadNextPage -> loadNextPage()
                     is MainIntent.ToggleFavorite -> toggleFavorite(intent.pokemonId)
                     is MainIntent.UpdateSearchQuery -> updateSearchQuery(intent.query)
@@ -62,26 +68,53 @@ class MainViewModel(
         }
     }
 
-    private fun loadPokemons() {
-        if (_state.value.isLoading) return
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
-            when (val result = useCases.loadPokemonPage(PAGE_SIZE, 0)) {
+    private fun loadFirstPage() {
+        firstPageJob?.cancel()
+        nextPageJob?.cancel()
+
+        firstPageJob = viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isLoading = true,
+                    isLoadingMore = false,
+                    error = null,
+                    currentPage = 0,
+                    hasMorePages = true,
+                    allPokemons = emptyList(),
+                    filteredPokemons = emptyList()
+                )
+            }
+
+            val current = _state.value
+            when (
+                val result = useCases.loadPokemonPage(
+                    limit = PAGE_SIZE,
+                    offset = 0,
+                    query = current.searchQuery,
+                    types = current.selectedTypes
+                )
+            ) {
                 is ApiResult.Success -> {
                     _state.update {
                         it.copy(
                             allPokemons = result.data,
+                            filteredPokemons = result.data,
                             isLoading = false,
                             currentPage = 1,
                             totalLoaded = result.data.size,
                             hasMorePages = result.data.size == PAGE_SIZE
                         )
                     }
-                    applyFilters()
                 }
+
                 is ApiResult.Error -> {
-                    _state.update { it.copy(isLoading = false, error = userMessage(result.exception)) }
-                    Log.e("MainViewModel", "loadPokemons failed", result.exception)
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            error = userMessage(result.exception)
+                        )
+                    }
+                    Log.e("MainViewModel", "loadFirstPage failed", result.exception)
                 }
             }
         }
@@ -89,32 +122,52 @@ class MainViewModel(
 
     private fun loadNextPage() {
         val current = _state.value
-        if (current.isLoadingMore || !current.hasMorePages || current.isLoading) return
+        if (current.isLoading || current.isLoadingMore || !current.hasMorePages) return
 
-        viewModelScope.launch {
-            _state.update { it.copy(isLoadingMore = true) }
-            val nextPage = current.currentPage + 1
-            val offset = (nextPage - 1) * PAGE_SIZE
+        val query = current.searchQuery
+        val types = current.selectedTypes
+        val offset = current.currentPage * PAGE_SIZE
 
-            when (val result = useCases.loadPokemonPage(PAGE_SIZE, offset)) {
+        // ставим флаг до запуска корутины, иначе два быстрых вызова
+        // успеют пройти проверку и загрузят одну и ту же страницу дважды.
+        _state.update { it.copy(isLoadingMore = true, error = null) }
+
+        nextPageJob?.cancel()
+        nextPageJob = viewModelScope.launch {
+            when (
+                val result = useCases.loadPokemonPage(
+                    limit = PAGE_SIZE,
+                    offset = offset,
+                    query = query,
+                    types = types
+                )
+            ) {
                 is ApiResult.Success -> {
                     if (result.data.isEmpty()) {
-                        _state.update { it.copy(isLoadingMore = false, hasMorePages = false) }
+                        _state.update {
+                            it.copy(isLoadingMore = false, hasMorePages = false)
+                        }
                     } else {
                         _state.update {
                             it.copy(
                                 allPokemons = it.allPokemons + result.data,
+                                filteredPokemons = it.filteredPokemons + result.data,
                                 isLoadingMore = false,
-                                currentPage = nextPage,
-                                totalLoaded = it.allPokemons.size + result.data.size,
+                                currentPage = it.currentPage + 1,
+                                totalLoaded = it.totalLoaded + result.data.size,
                                 hasMorePages = result.data.size == PAGE_SIZE
                             )
                         }
-                        applyFilters()
                     }
                 }
+
                 is ApiResult.Error -> {
-                    _state.update { it.copy(isLoadingMore = false, error = result.message) }
+                    _state.update {
+                        it.copy(
+                            isLoadingMore = false,
+                            error = userMessage(result.exception)
+                        )
+                    }
                     Log.e("MainViewModel", "loadNextPage failed", result.exception)
                 }
             }
@@ -137,36 +190,35 @@ class MainViewModel(
 
     private fun updateSearchQuery(query: String) {
         _state.update { it.copy(searchQuery = query) }
-        applyFilters()   // серверный поиск — отдельный шаг
+
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            loadFirstPage()
+        }
     }
 
     private fun updateSelectedTypes(types: Set<String>) {
         _state.update { it.copy(selectedTypes = types) }
-        applyFilters()
+
+        // Фильтр применяется сразу при каждом тапе по чипу.
+        searchJob?.cancel()
+        loadFirstPage()
     }
 
     private fun resetFilters() {
-        _state.update { it.copy(searchQuery = "", selectedTypes = emptySet()) }
-        applyFilters()
+        searchJob?.cancel()
+        _state.update {
+            it.copy(searchQuery = "", selectedTypes = emptySet())
+        }
+        loadFirstPage()
     }
 
     private fun refresh() {
+        searchJob?.cancel()
         viewModelScope.launch {
             useCases.clearCache()
-            loadPokemons()
+            loadFirstPage()
         }
-    }
-
-    private fun applyFilters() {
-        val s = _state.value
-        var result = s.allPokemons
-        if (s.searchQuery.isNotBlank()) {
-            val q = s.searchQuery.lowercase()
-            result = result.filter { it.name.contains(q) }
-        }
-        if (s.selectedTypes.isNotEmpty()) {
-            result = result.filter { p -> p.types.any { it in s.selectedTypes } }  // OR — починим позже
-        }
-        _state.update { it.copy(filteredPokemons = result) }
     }
 }

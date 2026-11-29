@@ -20,6 +20,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
+import com.example.pokehit.api.PokemonListItem
+import kotlinx.coroutines.CancellationException
 
 class PokemonRepositoryImpl(
     private val apiService: ApiService,
@@ -27,6 +29,13 @@ class PokemonRepositoryImpl(
 ): PokemonRepository {
     private val cache = mutableMapOf<Int, DetailedPokemon>()
     private val cacheMutex = Mutex()
+
+    private val namesMutex = Mutex()
+    private var nameIndex: List<PokemonListItem>? = null
+
+    private val typesMutex = Mutex()
+    private val typeMembersCache = mutableMapOf<String, Set<String>>()
+
     override suspend fun loadPokemonDetails(pokemonId: Int): ApiResult<DetailedPokemon> {
         cacheMutex.withLock { cache[pokemonId]?.let { return ApiResult.Success(it) } }
         return try {
@@ -39,6 +48,79 @@ class PokemonRepositoryImpl(
             ApiResult.Error(e)
         }
     }
+
+    private suspend fun getNameIndex(): List<PokemonListItem> = namesMutex.withLock {
+        nameIndex?.let { return it }
+
+        val all = mutableListOf<PokemonListItem>()
+        var offset = 0
+        val pageSize = 200
+
+        while (true) {
+            val page = apiService.getPokemonList(pageSize, offset)
+            all += page.results
+            offset += pageSize
+
+            if (page.results.isEmpty() || page.results.size < pageSize || all.size >= page.count) {
+                break
+            }
+        }
+
+        nameIndex = all
+        all
+    }
+
+    private suspend fun getTypeMembers(type: String): Set<String> {
+        val normalizedType = type.lowercase()
+
+        typesMutex.withLock {
+            typeMembersCache[normalizedType]?.let { return it }
+        }
+
+        val members = apiService.getPokemonByType(normalizedType)
+            .pokemon
+            .map { it.pokemon.name.lowercase() }
+            .toSet()
+
+        typesMutex.withLock {
+            typeMembersCache[normalizedType] = members
+        }
+        return members
+    }
+
+    private fun PokemonListItem.matchesQuery(query: String): Boolean {
+        if (query.isBlank()) return true
+        val normalizedName = name.lowercase().replace('-', ' ')
+        val normalizedQuery = query.trim().lowercase().replace('-', ' ')
+        return normalizedName.contains(normalizedQuery)
+    }
+
+    private suspend fun loadBasicPokemon(item: PokemonListItem): BasicPokemon {
+        return try {
+            val response = apiService.getPokemon(item.id)
+            BasicPokemon(
+                id = response.id,
+                name = response.name,
+                imageUrl = response.sprites.other?.officialArtwork?.frontDefault
+                    ?: response.sprites.frontDefault
+                    ?: fallbackArtworkUrl(response.id),
+                types = response.types.map { it.type.name }
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("PokeRepo", "basic pokemon failed for ${item.id}", e)
+            BasicPokemon(
+                id = item.id,
+                name = item.name,
+                imageUrl = fallbackArtworkUrl(item.id),
+                types = emptyList()
+            )
+        }
+    }
+
+    private fun fallbackArtworkUrl(id: Int): String =
+        "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$id.png"
 
     override suspend fun clearCache() {
         cacheMutex.withLock {
@@ -151,43 +233,48 @@ class PokemonRepositoryImpl(
         }
     }
 
-    private suspend fun loadPokemonTypes(id: Int): List<String> {
-        val response = apiService.getPokemon(id)
-        return response.types.map { it.type.name }
-    }
-
-    override  suspend fun loadPokemonListWithTypes(limit: Int, offset: Int): ApiResult<List<BasicPokemon>> {
+    override suspend fun loadPokemonListWithTypes(
+        limit: Int,
+        offset: Int,
+        query: String,
+        types: Set<String>
+    ): ApiResult<List<BasicPokemon>> {
         return try {
-            Log.d("PokeRepo", "Loading pokemon list with types: limit=$limit, offset=$offset")
-            val response = apiService.getPokemonList(limit, offset)
-            val basicList = response.results.map { item ->
-                BasicPokemon(
-                    id = item.id,
-                    name = item.name,
-                    imageUrl = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${item.id}.png",
-                    types = emptyList()
-                )
+            Log.d("PokeRepo", "loadPokemonListWithTypes: limit=$limit, offset=$offset, query=$query, types=$types")
+
+            val index = getNameIndex()
+
+            val typeFilter: Set<String>? = if (types.isEmpty()) {
+                null
+            } else {
+                types.map { getTypeMembers(it) }
+                    .reduce { acc, names -> acc intersect names }
             }
+
+            val filtered = index.filter { item ->
+                (typeFilter == null || item.name.lowercase() in typeFilter) &&
+                        item.matchesQuery(query)
+            }
+
+            val slice = filtered.drop(offset).take(limit)
+            if (slice.isEmpty()) {
+                return ApiResult.Success(emptyList())
+            }
+
             val semaphore = Semaphore(permits = 8)
-            val withTypes = coroutineScope {
-                basicList.map { basic ->
+            val items = coroutineScope {
+                slice.map { item ->
                     async {
-                        semaphore.withPermit {
-                            runCatching { loadPokemonTypes(basic.id) }
-                                .fold(
-                                    onSuccess = { types -> basic.copy(types = types) },
-                                    onFailure = { e ->
-                                        Log.w("PokeRepo", "types failed for ${basic.id}", e)
-                                        basic
-                                    }
-                                )
-                        }
+                        semaphore.withPermit { loadBasicPokemon(item) }
                     }
                 }.awaitAll()
             }
-            ApiResult.Success(withTypes)
+
+            ApiResult.Success(items)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.e("PokeRepo", "loadPokemonListWithTypes failed (limit=$limit, offset=$offset)", e)
+            Log.e("PokeRepo", "loadPokemonListWithTypes failed", e)
             ApiResult.Error(e)
         }
     }

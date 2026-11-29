@@ -8,7 +8,12 @@ import kotlinx.coroutines.flow.Flow
 interface PokemonRepository {
 
     // Список
-    suspend fun loadPokemonListWithTypes(limit: Int, offset: Int): ApiResult<List<BasicPokemon>>
+    suspend fun loadPokemonListWithTypes(
+        limit: Int,
+        offset: Int,
+        query: String = "",
+        types: Set<String> = emptySet()
+    ): ApiResult<List<BasicPokemon>>
 
     // Детали
     suspend fun loadPokemonDetails(pokemonId: Int): ApiResult<DetailedPokemon>
