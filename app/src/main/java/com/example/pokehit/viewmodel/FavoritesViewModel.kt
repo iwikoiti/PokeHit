@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 class FavoritesViewModel(
     private val useCases: FavoritesUseCases
@@ -23,6 +24,7 @@ class FavoritesViewModel(
     val state = _state.asStateFlow()
 
     private val _intent = MutableSharedFlow<FavoritesIntent>()
+    private var favoritesJob: Job? = null
 
     init {
         collectIntents()
@@ -51,18 +53,34 @@ class FavoritesViewModel(
             useCases.observeFavoriteIds()
                 .distinctUntilChanged()
                 .collect { ids ->
-                    _state.update { it.copy(favoriteIds = ids) }
-                    loadFavorites()   // пока полная перезагрузка — почистим на шаге багов
+                    _state.update { current ->
+                        current.copy(
+                            favoriteIds = ids,
+                            // удалённые id сразу убираем из UI, без сети
+                            favorites = current.favorites.filter { it.basicInfo.id in ids }
+                        )
+                    }
+
+                    // полная загрузка — только если появились новые id
+                    val shownIds = _state.value.favorites.map { it.basicInfo.id }.toSet()
+                    if (!shownIds.containsAll(ids)) {
+                        loadFavorites()
+                    }
                 }
         }
     }
 
     private fun loadFavorites() {
-        viewModelScope.launch {
+        favoritesJob?.cancel()
+        favoritesJob = viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
             when (val result = useCases.loadFavoritePokemons()) {
-                is ApiResult.Success -> _state.update {
-                    it.copy(favorites = result.data, isLoading = false)
+                is ApiResult.Success -> _state.update { current ->
+                    current.copy(
+                        // пока грузили, часть могла быть удалена — не воскрешаем
+                        favorites = result.data.filter { it.basicInfo.id in current.favoriteIds },
+                        isLoading = false
+                    )
                 }
                 is ApiResult.Error -> {
                     _state.update { it.copy(isLoading = false, error = userMessage(result.exception)) }

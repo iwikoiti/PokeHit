@@ -40,10 +40,19 @@ class PokemonRepositoryImpl(
         cacheMutex.withLock { cache[pokemonId]?.let { return ApiResult.Success(it) } }
         return try {
             val pokemonResponse = apiService.getPokemon(pokemonId)
-            val speciesResponse = runCatching { apiService.getPokemonSpecies(pokemonId) }.getOrNull()
+            val speciesResponse = try {
+                apiService.getPokemonSpecies(pokemonId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("PokeRepo", "species failed for $pokemonId", e)
+                null
+            }
             val detailed = convertToDetailed(pokemonResponse, speciesResponse)
             cacheMutex.withLock { cache[pokemonId] = detailed }
             ApiResult.Success(detailed)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             ApiResult.Error(e)
         }
@@ -171,6 +180,8 @@ class PokemonRepositoryImpl(
     override suspend fun addToFavorites(pokemonId: Int): ApiResult<Unit> = try {
         database.favoritePokemonDao().addToFavorites(FavoritePokemonEntity(pokemonId))
         ApiResult.Success(Unit)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.e("PokeRepo", "addToFavorites failed for $pokemonId", e)
         ApiResult.Error(e)
@@ -179,6 +190,8 @@ class PokemonRepositoryImpl(
     override suspend fun removeFromFavorites(pokemonId: Int): ApiResult<Unit> = try {
         database.favoritePokemonDao().removeFromFavorites(pokemonId)
         ApiResult.Success(Unit)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.e("PokeRepo", "removeFromFavorites failed for $pokemonId", e)
         ApiResult.Error(e)
@@ -186,6 +199,8 @@ class PokemonRepositoryImpl(
 
     override suspend fun isFavorite(pokemonId: Int): Boolean = try {
         database.favoritePokemonDao().isFavorite(pokemonId) > 0
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.e("PokeRepo", "isFavorite failed for $pokemonId", e)
         false
@@ -201,6 +216,8 @@ class PokemonRepositoryImpl(
             database.favoritePokemonDao()
                 .getAllFavorites()
                 .map { it.pokemonId }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("PokeRepo", "loadFavoritePokemons: DB read failed", e)
             return ApiResult.Error(e)
