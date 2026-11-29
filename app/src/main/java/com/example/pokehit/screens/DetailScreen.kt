@@ -106,6 +106,14 @@ fun DetailScreen(
                 .padding(paddingValues)
         ) {
             when {
+                // Уже загруженная карточка показывается всегда
+                state.pokemon != null -> {
+                    DetailContent(
+                        pokemon = state.pokemon,
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    )
+                }
+
                 state.isLoading -> {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center)
@@ -116,13 +124,6 @@ fun DetailScreen(
                     ErrorMessage(
                         error = state.error,
                         onRetry = { onIntent(DetailIntent.LoadPokemon(pokemonId)) }
-                    )
-                }
-
-                state.pokemon != null -> {
-                    DetailContent(
-                        pokemon = state.pokemon,
-                        modifier = Modifier.verticalScroll(rememberScrollState())
                     )
                 }
             }

@@ -35,6 +35,7 @@ import com.example.pokehit.R
 import com.example.pokehit.mvi.MainIntent
 import com.example.pokehit.mvi.MainState
 import com.example.pokehit.screens.component.ErrorMessage
+import com.example.pokehit.screens.component.InlineErrorMessage
 import com.example.pokehit.screens.component.PokemonItem
 import com.example.pokehit.screens.component.SearchBar
 
@@ -129,7 +130,7 @@ fun MainScreen(
                 }
 
                 // Показываем сообщение об ошибке
-                state.error != null -> {
+                state.error != null && state.filteredPokemons.isEmpty() -> {
                     ErrorMessage(
                         error = state.error,
                         onRetry = { onIntent(MainIntent.Refresh) }
@@ -150,10 +151,24 @@ fun MainScreen(
 
                 // Показываем список
                 else -> {
+                    val errorMessage = state.error
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize()
                     ) {
+                        if (errorMessage != null) {
+                            item(key = "error_banner") {
+                                InlineErrorMessage(
+                                    error = errorMessage,
+                                    onRetry = {
+                                        onIntent(
+                                            if (state.hasMorePages) MainIntent.LoadNextPage
+                                            else MainIntent.Refresh
+                                        )
+                                    }
+                                )
+                            }
+                        }
                         items(
                             items = state.filteredPokemons,
                             key = { it.id }
