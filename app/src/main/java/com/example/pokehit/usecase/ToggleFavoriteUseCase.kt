@@ -17,3 +17,14 @@ class ToggleFavoriteUseCase(
             repository.addToFavorites(pokemonId)
         }
 }
+
+interface IRemoveFavoriteUseCase {
+    suspend operator fun invoke(pokemonId: Int): ApiResult<Unit>
+}
+
+class RemoveFavoriteUseCase(
+    private val repository: PokemonRepository
+) : IRemoveFavoriteUseCase {
+    override suspend fun invoke(pokemonId: Int): ApiResult<Unit> =
+        repository.removeFromFavorites(pokemonId)
+}

@@ -39,7 +39,7 @@ class FavoritesViewModel(
                 when (intent) {
                     is FavoritesIntent.LoadFavorites -> loadFavorites()
                     is FavoritesIntent.ToggleFavorite -> toggleFavorite(intent.pokemonId)
-                    is FavoritesIntent.RemoveFromFavorites -> toggleFavorite(intent.pokemonId) // в избранном всегда remove
+                    is FavoritesIntent.RemoveFromFavorites -> removeFromFavorites(intent.pokemonId) // в избранном всегда remove
                     is FavoritesIntent.Refresh -> loadFavorites()
                 }
             }
@@ -75,6 +75,20 @@ class FavoritesViewModel(
     private fun toggleFavorite(pokemonId: Int) {
         viewModelScope.launch {
             useCases.toggleFavorite(pokemonId)
+        }
+    }
+
+    private fun removeFromFavorites(pokemonId: Int) {
+        viewModelScope.launch {
+            when (val result = useCases.removeFavorite(pokemonId)) {
+                is ApiResult.Success -> {
+                    // Room Flow сам уберёт id; список обновится в observeFavorites
+                }
+                is ApiResult.Error -> {
+                    _state.update { it.copy(error = userMessage(result.exception)) }
+                    Log.e("FavoritesViewModel", "removeFromFavorites failed for $pokemonId", result.exception)
+                }
+            }
         }
     }
 }

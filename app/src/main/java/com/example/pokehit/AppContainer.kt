@@ -19,6 +19,8 @@ import com.example.pokehit.usecase.LoadPokemonDetailsUseCase
 import com.example.pokehit.usecase.LoadPokemonPageUseCase
 import com.example.pokehit.usecase.ObserveFavoriteIdsUseCase
 import com.example.pokehit.usecase.ToggleFavoriteUseCase
+import com.example.pokehit.usecase.IRemoveFavoriteUseCase
+import com.example.pokehit.usecase.RemoveFavoriteUseCase
 
 class AppContainer(context: Context) {
 
@@ -33,6 +35,7 @@ class AppContainer(context: Context) {
     private val loadFavoritePokemonsUseCase: ILoadFavoritePokemonsUseCase = LoadFavoritePokemonsUseCase(repository)
     private val observeFavoriteIdsUseCase: IObserveFavoriteIdsUseCase = ObserveFavoriteIdsUseCase(repository)
     private val toggleFavoriteUseCase: IToggleFavoriteUseCase = ToggleFavoriteUseCase(repository)
+    private val removeFavoriteUseCase: IRemoveFavoriteUseCase = RemoveFavoriteUseCase(repository)
     private val isFavoriteUseCase: IIsFavoriteUseCase = IsFavoriteUseCase(repository)
     private val clearCacheUseCase: IClearCacheUseCase = ClearCacheUseCase(repository)
 
@@ -53,7 +56,8 @@ class AppContainer(context: Context) {
     val favoritesUseCases = FavoritesUseCases(
         observeFavoriteIds = observeFavoriteIdsUseCase,
         loadFavoritePokemons = loadFavoritePokemonsUseCase,
-        toggleFavorite = toggleFavoriteUseCase
+        toggleFavorite = toggleFavoriteUseCase,
+        removeFavorite = removeFavoriteUseCase
     )
 }
 
@@ -73,5 +77,6 @@ data class DetailUseCases(
 data class FavoritesUseCases(
     val observeFavoriteIds: IObserveFavoriteIdsUseCase,
     val loadFavoritePokemons: ILoadFavoritePokemonsUseCase,
-    val toggleFavorite: IToggleFavoriteUseCase
+    val toggleFavorite: IToggleFavoriteUseCase,
+    val removeFavorite: IRemoveFavoriteUseCase
 )
