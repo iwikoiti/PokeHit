@@ -68,21 +68,30 @@ class MainViewModel(
         }
     }
 
-    private fun loadFirstPage() {
+    private fun loadFirstPage(isRefresh: Boolean = false) {
         firstPageJob?.cancel()
         nextPageJob?.cancel()
 
         firstPageJob = viewModelScope.launch {
             _state.update {
-                it.copy(
-                    isLoading = true,
-                    isLoadingMore = false,
-                    error = null,
-                    currentPage = 0,
-                    hasMorePages = true,
-                    allPokemons = emptyList(),
-                    filteredPokemons = emptyList()
-                )
+                if (isRefresh) {
+                    it.copy(isRefreshing = true, error = null)
+                } else {
+                    it.copy(
+                        isLoading = true,
+                        isLoadingMore = false,
+                        isRefreshing = false,
+                        error = null,
+                        currentPage = 0,
+                        hasMorePages = true,
+                        allPokemons = emptyList(),
+                        filteredPokemons = emptyList()
+                    )
+                }
+            }
+
+            if (isRefresh) {
+                useCases.clearCache()
             }
 
             val current = _state.value
@@ -100,6 +109,7 @@ class MainViewModel(
                             allPokemons = result.data,
                             filteredPokemons = result.data,
                             isLoading = false,
+                            isRefreshing = false,
                             currentPage = 1,
                             totalLoaded = result.data.size,
                             hasMorePages = result.data.size == PAGE_SIZE
@@ -111,6 +121,7 @@ class MainViewModel(
                     _state.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             error = userMessage(result.exception)
                         )
                     }
@@ -119,6 +130,7 @@ class MainViewModel(
             }
         }
     }
+
 
     private fun loadNextPage() {
         val current = _state.value
@@ -216,9 +228,6 @@ class MainViewModel(
 
     private fun refresh() {
         searchJob?.cancel()
-        viewModelScope.launch {
-            useCases.clearCache()
-            loadFirstPage()
-        }
+        loadFirstPage(isRefresh = true)
     }
 }

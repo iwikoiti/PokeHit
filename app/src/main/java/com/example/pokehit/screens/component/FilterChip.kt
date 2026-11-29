@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.pokehit.model.TypeColors
+import com.example.pokehit.model.toPokemonDisplayName
 
 @Composable
 fun TypeFilterChip(
@@ -23,7 +24,7 @@ fun TypeFilterChip(
         onClick = onToggle,
         label = {
             Text(
-                text = type.replaceFirstChar { it.uppercase() },
+                text = type.toPokemonDisplayName(),
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
         },

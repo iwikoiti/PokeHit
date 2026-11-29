@@ -42,7 +42,7 @@ class FavoritesViewModel(
                     is FavoritesIntent.LoadFavorites -> loadFavorites()
                     is FavoritesIntent.ToggleFavorite -> toggleFavorite(intent.pokemonId)
                     is FavoritesIntent.RemoveFromFavorites -> removeFromFavorites(intent.pokemonId) // в избранном всегда remove
-                    is FavoritesIntent.Refresh -> loadFavorites()
+                    is FavoritesIntent.Refresh -> loadFavorites(isRefresh = true)
                 }
             }
         }
@@ -70,25 +70,40 @@ class FavoritesViewModel(
         }
     }
 
-    private fun loadFavorites() {
+    private fun loadFavorites(isRefresh: Boolean = false) {
         favoritesJob?.cancel()
         favoritesJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            _state.update {
+                it.copy(
+                    isLoading = !isRefresh && it.favorites.isEmpty(),
+                    isRefreshing = isRefresh,
+                    error = null
+                )
+            }
+
             when (val result = useCases.loadFavoritePokemons()) {
                 is ApiResult.Success -> _state.update { current ->
                     current.copy(
-                        // пока грузили, часть могла быть удалена — не воскрешаем
                         favorites = result.data.filter { it.basicInfo.id in current.favoriteIds },
-                        isLoading = false
+                        isLoading = false,
+                        isRefreshing = false
                     )
                 }
+
                 is ApiResult.Error -> {
-                    _state.update { it.copy(isLoading = false, error = userMessage(result.exception)) }
+                    _state.update {
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            error = userMessage(result.exception)
+                        )
+                    }
                     Log.e("FavoritesViewModel", "loadFavorites failed", result.exception)
                 }
             }
         }
     }
+
 
     private fun toggleFavorite(pokemonId: Int) {
         viewModelScope.launch {

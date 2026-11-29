@@ -7,12 +7,12 @@ data class PokemonResponse(
     @SerializedName("name") val name: String,
     @SerializedName("height") val height: Int,      // в дециметрах
     @SerializedName("weight") val weight: Int,      // в гектограммах
-    @SerializedName("base_experience") val baseExperience: Int,
+    @SerializedName("base_experience") val baseExperience: Int?,
     @SerializedName("types") val types: List<PokemonType>,
     @SerializedName("stats") val stats: List<PokemonStat>,
     @SerializedName("abilities") val abilities: List<PokemonAbility>,
     @SerializedName("sprites") val sprites: PokemonSprites,
-    @SerializedName("species") val species: NamedApiResource
+    @SerializedName("species") val species: NamedApiResource?
 )
 
 // Типы покемона

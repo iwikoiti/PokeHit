@@ -1,19 +1,14 @@
 package com.example.pokehit.screens
-
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +44,7 @@ fun AppNavigation(
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
-    val mainState by mainViewModel.state.collectAsState()
+    val mainState by mainViewModel.state.collectAsStateWithLifecycle()
     val container = (LocalContext.current.applicationContext as PokeHitApplication).container
 
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -57,7 +52,7 @@ fun AppNavigation(
     val favoritesViewModel: FavoritesViewModel = viewModel(
         factory = FavoritesViewModelFactory(container.favoritesUseCases)
     )
-    val favoritesState by favoritesViewModel.state.collectAsState()
+    val favoritesState by favoritesViewModel.state.collectAsStateWithLifecycle()
 
     val items = listOf(
         Screen.Home,
@@ -69,7 +64,6 @@ fun AppNavigation(
             NavigationBar (
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
             ) {
                 items.forEach { screen ->
                     NavigationBarItem(
@@ -140,7 +134,7 @@ fun AppNavigation(
                     key = "detail_$pokemonId",
                     factory = DetailViewModelFactory(container.detailUseCases)
                 )
-                val detailState by detailViewModel.state.collectAsState()
+                val detailState by detailViewModel.state.collectAsStateWithLifecycle()
 
                 DetailScreen(
                     pokemonId = pokemonId,

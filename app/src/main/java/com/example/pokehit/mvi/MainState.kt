@@ -13,6 +13,7 @@ data class MainState(
     // Состояние UI
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
+    val isRefreshing: Boolean = false,
     val error: String? = null,
 
     // Пагинация

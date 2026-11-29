@@ -6,7 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import com.example.pokehit.model.toPokemonDisplayName
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,7 +17,7 @@ fun TypeChip(
     type: String,
     modifier: Modifier = Modifier
 ) {
-    val typeName = type.replaceFirstChar { it.uppercase() }
+    val typeName = type.toPokemonDisplayName()
     val backgroundColor = TypeColors.getColor(type)
 
     Text(

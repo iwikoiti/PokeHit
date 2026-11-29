@@ -8,11 +8,12 @@ data class DetailedPokemon(
     val basicInfo: BasicPokemon,
     val height: Int,
     val weight: Int,
-    val baseExperience: Int,
+    val baseExperience: Int?,
     val stats: List<PokemonStat>,
     val abilities: List<String>,
     val description: String?,
-    val homeImageUrl: String?
+    val homeImageUrl: String?,
+    val galleryImages: List<String> = emptyList()
 ) : Parcelable
 
 @Parcelize

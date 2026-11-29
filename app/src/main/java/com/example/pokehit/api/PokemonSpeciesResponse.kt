@@ -12,12 +12,14 @@ data class FlavorTextEntry(
     @SerializedName("flavor_text") val flavorText: String,
     @SerializedName("language") val language: NamedApiResource
 ) {
-    fun getDescription(): String? {
-        return if (language.name == "en") {
-            flavorText
-                .replace("\n", " ")      // заменяем переносы строк на пробелы
-                .replace("\u000c", " ")  // заменяем символы формы страницы
-                .trim()
-        } else null
-    }
+    fun getDescription(): String? =
+        if (language.name == "en") flavorText.toCleanDescription() else null
+    fun getDescriptionFallback(): String? = flavorText.toCleanDescription()
 }
+private fun String.toCleanDescription(): String? =
+    replace("\r", " ")
+        .replace("\n", " ")      // заменяем переносы строк на пробелы
+        .replace("\u000c", " ")  // заменяем символы формы страницы
+        .replace(Regex("\\s+"), " ")
+        .trim()
+        .takeIf { it.isNotBlank() }

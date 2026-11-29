@@ -46,6 +46,11 @@ import com.example.pokehit.mvi.DetailState
 import com.example.pokehit.screens.component.ErrorMessage
 import com.example.pokehit.screens.component.TypeChip
 import com.example.pokehit.screens.component.InlineErrorMessage
+import com.example.pokehit.model.toPokemonDisplayName
+import androidx.compose.ui.res.stringResource
+import com.example.pokehit.model.toPokemonDisplayName
+import java.util.Locale
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +74,7 @@ fun DetailScreen(
                 ),
                 title = {
                     Text(
-                        text = state.pokemon?.basicInfo?.name?.replaceFirstChar { it.uppercase() }
+                        text = state.pokemon?.basicInfo?.name?.toPokemonDisplayName()
                             ?: "Загрузка..."
                     )
                 },
@@ -156,7 +161,7 @@ private fun DetailContent(
     ) {
         AsyncImage(
             model = pokemon.basicInfo.imageUrl,
-            contentDescription = pokemon.basicInfo.name,
+            contentDescription = pokemon.basicInfo.name.toPokemonDisplayName(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(250.dp),
@@ -190,12 +195,16 @@ private fun DetailContent(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+
+                val heightText = String.format(Locale.getDefault(), "%.1f", pokemon.height / 10.0)
+                val weightText = String.format(Locale.getDefault(), "%.1f", pokemon.weight / 10.0)
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(text = "Рост")
-                    Text(text = "${pokemon.height / 10.0} м")
+                    Text(text = "$heightText м")
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
@@ -203,15 +212,17 @@ private fun DetailContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(text = "Вес")
-                    Text(text = "${pokemon.weight / 10.0} кг")
+                    Text(text = "$weightText кг")
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(text = "Базовый опыт")
-                    Text(text = "${pokemon.baseExperience}")
+                pokemon.baseExperience?.let { xp ->
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(text = "Базовый опыт")
+                        Text(text = xp.toString())
+                    }
                 }
             }
         }
@@ -294,7 +305,7 @@ private fun DetailContent(
                 items(galleryImages) { imageUrl ->
                     AsyncImage(
                         model = imageUrl,
-                        contentDescription = pokemon.basicInfo.name,
+                        contentDescription = pokemon.basicInfo.name.toPokemonDisplayName(),
                         modifier = Modifier
                             .width(200.dp)
                             .height(200.dp),
@@ -336,7 +347,7 @@ private fun DetailContent(
 
 @Composable
 private fun StatItem(stat: PokemonStat) {
-    val statName = formatStatName(stat.name)
+    val statName = formatStatName(stat.name.toPokemonDisplayName())
     val maxStat = 255f
     val progress = (stat.baseStat.toFloat() / maxStat).coerceIn(0f, 1f)
 
@@ -377,6 +388,6 @@ private fun formatStatName(name: String): String {
         "special-attack" -> "Special Attack"
         "special-defense" -> "Special Defense"
         "speed" -> "Speed"
-        else -> name.replace("-", " ").replaceFirstChar { it.uppercase() }
+        else -> name.toPokemonDisplayName()
     }
 }

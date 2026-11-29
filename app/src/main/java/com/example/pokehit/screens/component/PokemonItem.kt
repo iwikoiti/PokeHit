@@ -16,11 +16,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.example.pokehit.model.BasicPokemon
+import com.example.pokehit.model.toPokemonDisplayName
 
 @Composable
 fun PokemonItem(
@@ -45,7 +45,7 @@ fun PokemonItem(
             // Изображение покемона
             AsyncImage(
                 model = pokemon.imageUrl,
-                contentDescription = pokemon.name,
+                contentDescription = pokemon.name.toPokemonDisplayName(),
                 modifier = Modifier
                     .size(70.dp)
                     .padding(4.dp),
@@ -59,7 +59,7 @@ fun PokemonItem(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = pokemon.name.replaceFirstChar { it.uppercase() },
+                    text = pokemon.name.toPokemonDisplayName(),
                     style = MaterialTheme.typography.titleMedium
                 )
 

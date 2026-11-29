@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
 import com.example.pokehit.api.PokemonListItem
 import kotlinx.coroutines.CancellationException
+import com.example.pokehit.api.PokemonSprites
 
 class PokemonRepositoryImpl(
     private val apiService: ApiService,
@@ -39,13 +40,16 @@ class PokemonRepositoryImpl(
     override suspend fun loadPokemonDetails(pokemonId: Int): ApiResult<DetailedPokemon> {
         cacheMutex.withLock { cache[pokemonId]?.let { return ApiResult.Success(it) } }
         return try {
+            // у альтернативных форм ID покемона и ID вида могут отличаться
             val pokemonResponse = apiService.getPokemon(pokemonId)
+            val speciesId = pokemonResponse.species?.url?.let(::idFromUrl) ?: pokemonId
+
             val speciesResponse = try {
-                apiService.getPokemonSpecies(pokemonId)
+                apiService.getPokemonSpecies(speciesId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("PokeRepo", "species failed for $pokemonId", e)
+                Log.w("PokeRepo", "species failed for $speciesId", e)
                 null
             }
             val detailed = convertToDetailed(pokemonResponse, speciesResponse)
@@ -110,9 +114,7 @@ class PokemonRepositoryImpl(
             BasicPokemon(
                 id = response.id,
                 name = response.name,
-                imageUrl = response.sprites.other?.officialArtwork?.frontDefault
-                    ?: response.sprites.frontDefault
-                    ?: fallbackArtworkUrl(response.id),
+                imageUrl = response.sprites.primaryImageUrl(response.id),
                 types = response.types.map { it.type.name }
             )
         } catch (e: CancellationException) {
@@ -131,20 +133,48 @@ class PokemonRepositoryImpl(
     private fun fallbackArtworkUrl(id: Int): String =
         "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$id.png"
 
+    private fun idFromUrl(url: String): Int? =
+        url.trimEnd('/').substringAfterLast('/').toIntOrNull()
+
+    private fun PokemonSprites.primaryImageUrl(fallbackId: Int): String =
+        other?.officialArtwork?.frontDefault
+            ?: other?.home?.frontDefault
+            ?: frontDefault
+            ?: fallbackArtworkUrl(fallbackId)
+
+    private fun PokemonSprites.galleryImages(fallbackId: Int): List<String> {
+        val urls = listOfNotNull(
+            other?.officialArtwork?.frontDefault,
+            other?.home?.frontDefault,
+            other?.home?.frontShiny,
+            other?.dreamWorld?.frontDefault,
+            frontDefault,
+            frontShiny,
+            backDefault,
+            backShiny
+        ).filter { it.isNotBlank() }.distinct()
+
+        return urls.ifEmpty { listOf(fallbackArtworkUrl(fallbackId)) }
+    }
+
     override suspend fun clearCache() {
         cacheMutex.withLock {
             cache.clear()
-            Log.d("PokeRepo", "Cache cleared")
         }
+        namesMutex.withLock {
+            nameIndex = null
+        }
+        typesMutex.withLock {
+            typeMembersCache.clear()
+        }
+        Log.d("PokeRepo", "Cache cleared")
     }
 
     private fun convertToDetailed(
         response: PokemonResponse,
         speciesResponse: PokemonSpeciesResponse?
     ): DetailedPokemon {
-        val imageUrl = response.sprites.other?.officialArtwork?.frontDefault
-            ?: response.sprites.frontDefault
-            ?: ""
+        val imageUrl = response.sprites.primaryImageUrl(response.id)
 
         val basicInfo = BasicPokemon(
             id = response.id,
@@ -164,6 +194,9 @@ class PokemonRepositoryImpl(
         val description = speciesResponse?.flavorTextEntries
             ?.firstOrNull { it.language.name == "en" }
             ?.getDescription()
+            ?: speciesResponse?.flavorTextEntries
+                ?.firstOrNull()
+                ?.getDescriptionFallback()
 
         return DetailedPokemon(
             basicInfo = basicInfo,
@@ -173,9 +206,11 @@ class PokemonRepositoryImpl(
             stats = stats,
             abilities = response.abilities.map { it.ability.name },
             description = description,
-            homeImageUrl = response.sprites.other?.home?.frontDefault ?: response.sprites.other?.officialArtwork?.frontDefault ?: imageUrl
+            homeImageUrl = response.sprites.other?.home?.frontDefault,
+            galleryImages = response.sprites.galleryImages(response.id)
         )
     }
+
 
     override suspend fun addToFavorites(pokemonId: Int): ApiResult<Unit> = try {
         database.favoritePokemonDao().addToFavorites(FavoritePokemonEntity(pokemonId))
