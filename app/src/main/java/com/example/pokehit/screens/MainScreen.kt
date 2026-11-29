@@ -50,11 +50,20 @@ fun MainScreen(
     val listState = rememberLazyListState()
 
     // Определяем, достигли ли конца списка (для пагинации)
-    val shouldLoadMore by remember {
+    val shouldLoadMore by remember(
+        state.filteredPokemons.size,
+        state.isLoading,
+        state.isLoadingMore,
+        state.hasMorePages
+    ) {
         derivedStateOf {
             val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()
-            lastVisibleItem?.index == state.filteredPokemons.size - 1 &&
-                    state.filteredPokemons.isNotEmpty() &&
+                ?: return@derivedStateOf false
+            val size = state.filteredPokemons.size
+
+            size > 0 &&
+                    lastVisibleItem.index >= size - 3 &&
+                    !state.isLoading &&
                     !state.isLoadingMore &&
                     state.hasMorePages
         }
@@ -165,7 +174,7 @@ fun MainScreen(
                             item {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxSize()
+                                        .fillMaxWidth()
                                         .padding(16.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
