@@ -10,6 +10,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -22,15 +23,19 @@ fun SearchBar(
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = stringResource(R.string.search_hint)
+    placeholder: String? = null
 ) {
+    val focusManager = LocalFocusManager.current
+
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        placeholder = { Text(placeholder) },
+        placeholder = {
+            Text(placeholder ?: stringResource(R.string.search_hint))
+        },
         leadingIcon = {
             Icon(
                 painter = painterResource(R.drawable.outline_content_paste_search_24),
@@ -45,15 +50,12 @@ fun SearchBar(
                         contentDescription = stringResource(R.string.clear)
                     )
                 }
-
             }
         },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            imeAction = ImeAction.Done
-        ),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(
-            onDone = { /* Закрыть клавиатуру */ }
+            onDone = { focusManager.clearFocus() }
         )
     )
 }

@@ -1,5 +1,6 @@
 package com.example.pokehit.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -9,16 +10,18 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.pokehit.PokeHitApplication
@@ -27,14 +30,13 @@ import com.example.pokehit.mvi.MainIntent
 import com.example.pokehit.screens.component.FilterBottomSheet
 import com.example.pokehit.viewmodel.DetailViewModel
 import com.example.pokehit.viewmodel.DetailViewModelFactory
-import com.example.pokehit.viewmodel.MainViewModel
-import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.pokehit.viewmodel.FavoritesViewModel
 import com.example.pokehit.viewmodel.FavoritesViewModelFactory
+import com.example.pokehit.viewmodel.MainViewModel
 
-sealed class Screen(val route: String, val title: String, val icon: Int) {
-    object Home : Screen("main", "Главная", R.drawable.baseline_home_24)
-    object Favorites : Screen("favorites", "Избранное", R.drawable.outline_favorite_24)
+sealed class Screen( val route: String, @StringRes val titleRes: Int, val icon: Int) {
+    object Home : Screen("main", R.string.nav_home, R.drawable.baseline_home_24)
+    object Favorites : Screen("favorites", R.string.nav_favorites, R.drawable.outline_favorite_24)
 }
 
 @Composable
@@ -44,10 +46,9 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
     val mainState by mainViewModel.state.collectAsStateWithLifecycle()
-    val container = (LocalContext.current.applicationContext as PokeHitApplication).container
-
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val container = (LocalContext.current.applicationContext as PokeHitApplication).container
 
     val items = listOf(
         Screen.Home,
@@ -56,21 +57,21 @@ fun AppNavigation(
 
     Scaffold(
         bottomBar = {
-            NavigationBar (
-                modifier = Modifier
-                    .fillMaxWidth()
+            NavigationBar(
+                modifier = Modifier.fillMaxWidth()
             ) {
                 items.forEach { screen ->
                     NavigationBarItem(
                         icon = {
                             Icon(
                                 painter = painterResource(id = screen.icon),
-                                contentDescription = screen.title,
+                                contentDescription = stringResource(screen.titleRes),
                                 modifier = Modifier.size(24.dp)
                             )
                         },
-                        label = { Text(screen.title) },
+                        label = { Text(stringResource(screen.titleRes)) },
                         selected = currentRoute == screen.route,
+                        alwaysShowLabel = true,
                         onClick = {
                             navController.navigate(screen.route) {
                                 popUpTo(Screen.Home.route) {
@@ -128,7 +129,8 @@ fun AppNavigation(
                     navArgument("pokemonId") { type = NavType.IntType }
                 )
             ) { backStackEntry ->
-                val pokemonId = backStackEntry.arguments?.getInt("pokemonId") ?: return@composable
+                val pokemonId = backStackEntry.arguments?.getInt("pokemonId")
+                    ?: return@composable
 
                 val detailViewModel: DetailViewModel = viewModel(
                     key = "detail_$pokemonId",
@@ -148,6 +150,7 @@ fun AppNavigation(
                 )
             }
         }
+
         if (mainState.showFilterSheet) {
             FilterBottomSheet(
                 availableTypes = mainState.availableTypes,
