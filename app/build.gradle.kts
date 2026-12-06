@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.devtoolsKsp)
     alias(libs.plugins.hilt)
-    id("kotlin-parcelize")
 }
 
 android {
@@ -72,7 +71,6 @@ dependencies {
     implementation(libs.androidx.coil.network.okhttp)
     implementation(libs.androidx.navigation)
     implementation(libs.androidx.lifecycle.viewmodel)
-    implementation(libs.androidx.lifecycle.livedata)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)

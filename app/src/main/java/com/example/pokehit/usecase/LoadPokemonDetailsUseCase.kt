@@ -12,6 +12,11 @@ interface ILoadPokemonDetailsUseCase {
 class LoadPokemonDetailsUseCase @Inject constructor(
     private val repository: PokemonRepository
 ) : ILoadPokemonDetailsUseCase {
+
     override suspend fun invoke(pokemonId: Int): ApiResult<DetailedPokemon> =
-        repository.loadPokemonDetails(pokemonId)
+        if (pokemonId <= 0) {
+            ApiResult.Error(IllegalArgumentException("Invalid pokemon id: $pokemonId"))
+        } else {
+            repository.loadPokemonDetails(pokemonId)
+        }
 }

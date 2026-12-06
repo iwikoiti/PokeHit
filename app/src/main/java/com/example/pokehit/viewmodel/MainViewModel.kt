@@ -111,13 +111,13 @@ class MainViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     _state.update {
                         it.copy(
-                            allPokemons = result.data,
-                            filteredPokemons = result.data,
+                            allPokemons = result.data.items,
+                            filteredPokemons = result.data.items,
                             isLoading = false,
                             isRefreshing = false,
                             currentPage = 1,
-                            totalLoaded = result.data.size,
-                            hasMorePages = result.data.size == PAGE_SIZE
+                            totalLoaded = result.data.items.size,
+                            hasMorePages = result.data.hasMore
                         )
                     }
                 }
@@ -160,19 +160,19 @@ class MainViewModel @Inject constructor(
                 )
             ) {
                 is ApiResult.Success -> {
-                    if (result.data.isEmpty()) {
+                    if (result.data.items.isEmpty()) {
                         _state.update {
                             it.copy(isLoadingMore = false, hasMorePages = false)
                         }
                     } else {
                         _state.update {
                             it.copy(
-                                allPokemons = it.allPokemons + result.data,
-                                filteredPokemons = it.filteredPokemons + result.data,
+                                allPokemons = it.allPokemons + result.data.items,
+                                filteredPokemons = it.filteredPokemons + result.data.items,
                                 isLoadingMore = false,
                                 currentPage = it.currentPage + 1,
-                                totalLoaded = it.totalLoaded + result.data.size,
-                                hasMorePages = result.data.size == PAGE_SIZE
+                                totalLoaded = it.totalLoaded + result.data.items.size,
+                                hasMorePages = result.data.hasMore
                             )
                         }
                     }

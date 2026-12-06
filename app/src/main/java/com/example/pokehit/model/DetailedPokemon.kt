@@ -1,9 +1,5 @@
 package com.example.pokehit.model
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
 data class DetailedPokemon(
     val basicInfo: BasicPokemon,
     val height: Int,
@@ -14,11 +10,10 @@ data class DetailedPokemon(
     val description: String?,
     val homeImageUrl: String?,
     val galleryImages: List<String> = emptyList()
-) : Parcelable
+)
 
-@Parcelize
 data class PokemonStat(
     val name: String,
     val baseStat: Int,
     val effort: Int
-) : Parcelable
+)

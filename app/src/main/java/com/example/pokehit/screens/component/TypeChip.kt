@@ -10,7 +10,7 @@ import com.example.pokehit.model.toPokemonDisplayName
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.pokehit.model.TypeColors
+import com.example.pokehit.ui.theme.TypeColors
 
 @Composable
 fun TypeChip(

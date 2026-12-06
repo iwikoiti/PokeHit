@@ -2,6 +2,8 @@ package com.example.pokehit.usecase
 
 import com.example.pokehit.api.ApiResult
 import com.example.pokehit.repository.PokemonRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 interface IToggleFavoriteUseCase {
@@ -11,12 +13,22 @@ interface IToggleFavoriteUseCase {
 class ToggleFavoriteUseCase @Inject constructor(
     private val repository: PokemonRepository
 ) : IToggleFavoriteUseCase {
-    override suspend fun invoke(pokemonId: Int): ApiResult<Unit> =
-        if (repository.isFavorite(pokemonId)) {
-            repository.removeFromFavorites(pokemonId)
-        } else {
-            repository.addToFavorites(pokemonId)
+
+    private val mutex = Mutex()
+
+    override suspend fun invoke(pokemonId: Int): ApiResult<Unit> {
+        if (pokemonId <= 0) {
+            return ApiResult.Error(IllegalArgumentException("Invalid pokemon id: $pokemonId"))
         }
+
+        return mutex.withLock {
+            if (repository.isFavorite(pokemonId)) {
+                repository.removeFromFavorites(pokemonId)
+            } else {
+                repository.addToFavorites(pokemonId)
+            }
+        }
+    }
 }
 
 interface IRemoveFavoriteUseCase {
@@ -26,6 +38,11 @@ interface IRemoveFavoriteUseCase {
 class RemoveFavoriteUseCase @Inject constructor(
     private val repository: PokemonRepository
 ) : IRemoveFavoriteUseCase {
+
     override suspend fun invoke(pokemonId: Int): ApiResult<Unit> =
-        repository.removeFromFavorites(pokemonId)
+        if (pokemonId <= 0) {
+            ApiResult.Error(IllegalArgumentException("Invalid pokemon id: $pokemonId"))
+        } else {
+            repository.removeFromFavorites(pokemonId)
+        }
 }

@@ -1,4 +1,4 @@
-package com.example.pokehit.model
+package com.example.pokehit.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
