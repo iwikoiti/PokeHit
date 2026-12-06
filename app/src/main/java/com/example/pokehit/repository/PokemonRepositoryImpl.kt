@@ -23,11 +23,13 @@ import java.io.IOException
 import com.example.pokehit.api.PokemonListItem
 import kotlinx.coroutines.CancellationException
 import com.example.pokehit.api.PokemonSprites
+import javax.inject.Inject
 
-class PokemonRepositoryImpl(
+class PokemonRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
     private val database: AppDatabase
-): PokemonRepository {
+) : PokemonRepository {
+
     private val cache = mutableMapOf<Int, DetailedPokemon>()
     private val cacheMutex = Mutex()
 

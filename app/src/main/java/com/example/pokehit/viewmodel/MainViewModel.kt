@@ -8,6 +8,7 @@ import com.example.pokehit.api.ApiResult
 import com.example.pokehit.mvi.MainIntent
 import com.example.pokehit.mvi.MainState
 import com.example.pokehit.screens.component.userMessage
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,8 +17,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import javax.inject.Inject
 
-class MainViewModel(
+@HiltViewModel
+class MainViewModel @Inject constructor(
     private val useCases: MainUseCases
 ) : ViewModel() {
 

@@ -1,13 +1,12 @@
 package com.example.pokehit
 
 import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
 
+@HiltAndroidApp
 class PokeHitApplication : Application() {
-    lateinit var container: AppContainer
-        private set
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
     }
 }

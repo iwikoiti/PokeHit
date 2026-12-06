@@ -2,12 +2,13 @@ package com.example.pokehit.usecase
 
 import com.example.pokehit.api.ApiResult
 import com.example.pokehit.repository.PokemonRepository
+import javax.inject.Inject
 
 interface IToggleFavoriteUseCase {
     suspend operator fun invoke(pokemonId: Int): ApiResult<Unit>
 }
 
-class ToggleFavoriteUseCase(
+class ToggleFavoriteUseCase @Inject constructor(
     private val repository: PokemonRepository
 ) : IToggleFavoriteUseCase {
     override suspend fun invoke(pokemonId: Int): ApiResult<Unit> =
@@ -22,7 +23,7 @@ interface IRemoveFavoriteUseCase {
     suspend operator fun invoke(pokemonId: Int): ApiResult<Unit>
 }
 
-class RemoveFavoriteUseCase(
+class RemoveFavoriteUseCase @Inject constructor(
     private val repository: PokemonRepository
 ) : IRemoveFavoriteUseCase {
     override suspend fun invoke(pokemonId: Int): ApiResult<Unit> =

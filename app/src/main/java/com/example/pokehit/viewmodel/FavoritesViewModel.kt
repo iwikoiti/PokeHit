@@ -8,6 +8,7 @@ import com.example.pokehit.mvi.FavoritesIntent
 import com.example.pokehit.mvi.FavoritesState
 import com.example.pokehit.FavoritesUseCases
 import com.example.pokehit.screens.component.userMessage
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,8 +16,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
+import javax.inject.Inject
 
-class FavoritesViewModel(
+@HiltViewModel
+class FavoritesViewModel @Inject constructor(
     private val useCases: FavoritesUseCases
 ) : ViewModel() {
 

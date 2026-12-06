@@ -12,27 +12,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.pokehit.PokeHitApplication
 import com.example.pokehit.R
 import com.example.pokehit.mvi.MainIntent
 import com.example.pokehit.screens.component.FilterBottomSheet
 import com.example.pokehit.viewmodel.DetailViewModel
-import com.example.pokehit.viewmodel.DetailViewModelFactory
 import com.example.pokehit.viewmodel.FavoritesViewModel
-import com.example.pokehit.viewmodel.FavoritesViewModelFactory
 import com.example.pokehit.viewmodel.MainViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 
 sealed class Screen( val route: String, @StringRes val titleRes: Int, val icon: Int) {
     object Home : Screen("main", R.string.nav_home, R.drawable.baseline_home_24)
@@ -48,7 +44,6 @@ fun AppNavigation(
     val mainState by mainViewModel.state.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val container = (LocalContext.current.applicationContext as PokeHitApplication).container
 
     val items = listOf(
         Screen.Home,
@@ -107,9 +102,7 @@ fun AppNavigation(
             }
 
             composable(Screen.Favorites.route) {
-                val favoritesViewModel: FavoritesViewModel = viewModel(
-                    factory = FavoritesViewModelFactory(container.favoritesUseCases)
-                )
+                val favoritesViewModel: FavoritesViewModel = hiltViewModel()
                 val favoritesState by favoritesViewModel.state.collectAsStateWithLifecycle()
 
                 FavoritesScreen(
@@ -132,10 +125,7 @@ fun AppNavigation(
                 val pokemonId = backStackEntry.arguments?.getInt("pokemonId")
                     ?: return@composable
 
-                val detailViewModel: DetailViewModel = viewModel(
-                    key = "detail_$pokemonId",
-                    factory = DetailViewModelFactory(container.detailUseCases)
-                )
+                val detailViewModel: DetailViewModel = hiltViewModel()
                 val detailState by detailViewModel.state.collectAsStateWithLifecycle()
 
                 DetailScreen(
