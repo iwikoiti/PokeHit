@@ -10,8 +10,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,26 +30,41 @@ import com.example.pokehit.screens.component.FilterBottomSheet
 import com.example.pokehit.viewmodel.DetailViewModel
 import com.example.pokehit.viewmodel.FavoritesViewModel
 import com.example.pokehit.viewmodel.MainViewModel
+import com.example.pokehit.viewmodel.SettingsViewModel
+import com.example.pokehit.widget.PokemonWidgetProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 
 sealed class Screen( val route: String, @StringRes val titleRes: Int, val icon: Int) {
     object Home : Screen("main", R.string.nav_home, R.drawable.baseline_home_24)
     object Favorites : Screen("favorites", R.string.nav_favorites, R.drawable.outline_favorite_24)
+    object Settings : Screen("settings", R.string.nav_settings, R.drawable.baseline_settings_24)
 }
 
 @Composable
 fun AppNavigation(
     mainViewModel: MainViewModel,
+    settingsViewModel: SettingsViewModel,
+    initialPokemonId: Int? = null,
+    onInitialPokemonHandled: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
     val mainState by mainViewModel.state.collectAsStateWithLifecycle()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val context = LocalContext.current
+
+    // Клик по картинке виджета открывает приложение сразу на нужном покемоне.
+    LaunchedEffect(initialPokemonId) {
+        val pokemonId = initialPokemonId ?: return@LaunchedEffect
+        navController.navigate("detail/$pokemonId")
+        onInitialPokemonHandled()
+    }
 
     val items = listOf(
         Screen.Home,
-        Screen.Favorites
+        Screen.Favorites,
+        Screen.Settings
     )
 
     Scaffold(
@@ -113,6 +130,17 @@ fun AppNavigation(
                     onPokemonClick = { pokemonId ->
                         navController.navigate("detail/$pokemonId")
                     }
+                )
+            }
+
+            composable(Screen.Settings.route) {
+                val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+
+                SettingsScreen(
+                    settings = settings,
+                    onThemeModeChange = settingsViewModel::setThemeMode,
+                    onWidgetModeChange = settingsViewModel::setWidgetContentMode,
+                    onUpdateWidget = { PokemonWidgetProvider.requestUpdate(context) }
                 )
             }
 

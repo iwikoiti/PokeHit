@@ -30,7 +30,18 @@ class PokemonRepositoryImpl @Inject constructor(
     private val database: AppDatabase
 ) : PokemonRepository {
 
-    private val cache = mutableMapOf<Int, DetailedPokemon>()
+    /**
+     * LRU-кэш деталей: не больше [MAX_CACHE_SIZE] записей.
+     * accessOrder = true — при чтении запись становится «свежей»,
+     * поэтому при переполнении вытесняется самая давно использованная.
+     */
+    private val cache = object : LinkedHashMap<Int, DetailedPokemon>(
+        MAX_CACHE_SIZE, 0.75f, true
+    ) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<Int, DetailedPokemon>?
+        ): Boolean = size > MAX_CACHE_SIZE
+    }
     private val cacheMutex = Mutex()
 
     private val namesMutex = Mutex()
@@ -331,5 +342,10 @@ class PokemonRepositoryImpl @Inject constructor(
             Log.e("PokeRepo", "loadPokemonListWithTypes failed", e)
             ApiResult.Error(e)
         }
+    }
+
+    private companion object {
+        /** Максимальное число деталей покемонов в in-memory кэше. */
+        const val MAX_CACHE_SIZE = 100
     }
 }

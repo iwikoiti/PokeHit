@@ -3,6 +3,28 @@
 
     <string name="nav_home">Главная</string>
     <string name="nav_favorites">Избранное</string>
+    <string name="nav_settings">Настройки</string>
+
+    <string name="settings_theme">Тема приложения</string>
+    <string name="settings_theme_hint">Как оформлять интерфейс</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+
+    <string name="settings_widget">Виджет на главном экране</string>
+    <string name="settings_widget_hint">Что показывать в виджете</string>
+    <string name="settings_widget_favorites_note">Нужен хотя бы один покемон в избранном.</string>
+    <string name="settings_widget_update">Обновить виджет</string>
+    <string name="settings_widget_how_to">Добавить виджет: долгое нажатие на свободном месте главного экрана → «Виджеты» → PokeHit. Виджет сам обновляется примерно раз в 30 минут; кнопка со стрелками выбирает покемона заново.</string>
+
+    <string name="widget_mode_random">Случайный покемон</string>
+    <string name="widget_mode_favorites">Из избранного</string>
+    <string name="widget_description">Показывает случайного покемона или покемона из избранного</string>
+    <string name="widget_loading">Загрузка…</string>
+    <string name="widget_image_description">Изображение покемона</string>
+    <string name="widget_refresh">Показать другого покемона</string>
+    <string name="widget_no_favorites">Нет избранных</string>
+    <string name="widget_error">Не удалось загрузить</string>
 
     <string name="filter">Фильтр</string>
     <string name="filter_title">Фильтр по типам</string>
