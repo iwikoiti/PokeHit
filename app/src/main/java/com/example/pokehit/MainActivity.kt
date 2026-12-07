@@ -25,11 +25,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    /**
-     * id покемона, которого нужно открыть по клику на виджете.
-     * Живёт в Activity, а не в Intent: после навигации сбрасывается в null,
-     * чтобы повторный вход в приложение не открывал тот же экран.
-     */
     private val pendingPokemonId = MutableStateFlow<Int?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,7 +69,6 @@ class MainActivity : ComponentActivity() {
         consumePokemonId(intent)
     }
 
-    /** Достаёт id из Intent один раз и убирает extra, чтобы он не «залипал». */
     private fun consumePokemonId(intent: Intent?) {
         val id = intent?.getIntExtra(EXTRA_POKEMON_ID, INVALID_POKEMON_ID)
             ?: INVALID_POKEMON_ID
@@ -84,18 +78,12 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        /** Extra для открытия экрана конкретного покемона (используется виджетом). */
         const val EXTRA_POKEMON_ID = "extra_pokemon_id"
 
         private const val INVALID_POKEMON_ID = -1
     }
 }
 
-/**
- * Иконки в статус-баре и панели навигации должны быть тёмными на светлой теме
- * и светлыми на тёмной. enableEdgeToEdge() выставляет это один раз при старте,
- * а при переключении темы в настройках нужно обновить вручную.
- */
 @Composable
 private fun SystemBarsAppearance(darkTheme: Boolean) {
     val view = LocalView.current
