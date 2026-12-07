@@ -15,7 +15,7 @@ import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.pokehit.screens.AppNavigation
-import com.example.pokehit.settings.ThemeMode
+import com.example.pokehit.repository.ThemeMode
 import com.example.pokehit.ui.theme.PokeHitTheme
 import com.example.pokehit.viewmodel.MainViewModel
 import com.example.pokehit.viewmodel.SettingsViewModel

@@ -16,9 +16,9 @@ import com.example.pokehit.api.ApiResult
 import com.example.pokehit.model.DetailedPokemon
 import com.example.pokehit.model.toPokemonDisplayName
 import com.example.pokehit.repository.PokemonRepository
-import com.example.pokehit.settings.SettingsRepository
-import com.example.pokehit.settings.WidgetContentMode
-import com.example.pokehit.settings.WidgetUpdateInterval
+import com.example.pokehit.repository.SettingsRepository
+import com.example.pokehit.repository.WidgetContentMode
+import com.example.pokehit.repository.WidgetUpdateInterval
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

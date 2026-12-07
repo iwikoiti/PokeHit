@@ -1,11 +1,11 @@
 package com.example.pokehit.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.example.pokehit.settings.AppSettings
-import com.example.pokehit.settings.SettingsRepository
-import com.example.pokehit.settings.ThemeMode
-import com.example.pokehit.settings.WidgetContentMode
-import com.example.pokehit.settings.WidgetUpdateInterval
+import com.example.pokehit.repository.AppSettings
+import com.example.pokehit.repository.SettingsRepository
+import com.example.pokehit.repository.ThemeMode
+import com.example.pokehit.repository.WidgetContentMode
+import com.example.pokehit.repository.WidgetUpdateInterval
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject

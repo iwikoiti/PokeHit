@@ -1,4 +1,4 @@
-package com.example.pokehit.settings
+package com.example.pokehit.repository
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -11,23 +11,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Тема приложения: как в системе, принудительно светлая или принудительно тёмная. */
 enum class ThemeMode {
     SYSTEM,
     LIGHT,
     DARK
 }
 
-/** Что показывать в виджете: случайного покемона или случайного из избранного. */
 enum class WidgetContentMode {
     RANDOM,
     FAVORITES
 }
 
-/**
- * Как часто виджет обновляет содержимое автоматически.
- * [intervalMillis] == 0 — автообновление выключено (ручная кнопка работает всегда).
- */
 enum class WidgetUpdateInterval(val intervalMillis: Long) {
     NONE(0L),
     TEN_MINUTES(10 * 60 * 1000L),
@@ -42,13 +36,6 @@ data class AppSettings(
     val widgetUpdateInterval: WidgetUpdateInterval = WidgetUpdateInterval.THIRTY_MINUTES
 )
 
-/**
- * Единственное место, где хранятся пользовательские настройки.
- *
- * Выбран SharedPreferences, а не DataStore, по двум причинам:
- * значение нужно синхронно в [PokemonWidgetProvider] (вне Compose),
- * и это не добавляет новых зависимостей в проект.
- */
 @Singleton
 class SettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context

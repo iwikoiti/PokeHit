@@ -29,10 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.pokehit.R
-import com.example.pokehit.settings.AppSettings
-import com.example.pokehit.settings.ThemeMode
-import com.example.pokehit.settings.WidgetContentMode
-import com.example.pokehit.settings.WidgetUpdateInterval
+import com.example.pokehit.repository.AppSettings
+import com.example.pokehit.repository.ThemeMode
+import com.example.pokehit.repository.WidgetContentMode
+import com.example.pokehit.repository.WidgetUpdateInterval
 
 @Composable
 fun SettingsScreen(

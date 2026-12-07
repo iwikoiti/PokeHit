@@ -30,11 +30,6 @@ class PokemonRepositoryImpl @Inject constructor(
     private val database: AppDatabase
 ) : PokemonRepository {
 
-    /**
-     * LRU-кэш деталей: не больше [MAX_CACHE_SIZE] записей.
-     * accessOrder = true — при чтении запись становится «свежей»,
-     * поэтому при переполнении вытесняется самая давно использованная.
-     */
     private val cache = object : LinkedHashMap<Int, DetailedPokemon>(
         MAX_CACHE_SIZE, 0.75f, true
     ) {
@@ -155,12 +150,6 @@ class PokemonRepositoryImpl @Inject constructor(
             ?: frontDefault
             ?: fallbackArtworkUrl(fallbackId)
 
-    /**
-     * Галерея — те же 4 изображения, что и в TestAiPokeHit:
-     * HOME (обычный и shiny), пиксельный shiny-спрайт и официальный арт shiny.
-     * Основной обычный арт показывается отдельно крупной картинкой сверху,
-     * поэтому в галерею он не дублируется.
-     */
     private fun PokemonSprites.galleryImages(fallbackId: Int): List<String> {
         val urls = listOfNotNull(
             other?.home?.frontDefault,
@@ -347,7 +336,6 @@ class PokemonRepositoryImpl @Inject constructor(
     }
 
     private companion object {
-        /** Максимальное число деталей покемонов в in-memory кэше. */
         const val MAX_CACHE_SIZE = 100
     }
 }
