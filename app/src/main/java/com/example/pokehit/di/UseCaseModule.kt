@@ -32,11 +32,6 @@ abstract class UseCaseModule {
     ): IObserveFavoriteIdsUseCase
 
     @Binds
-    abstract fun bindIsFavoriteUseCase(
-        impl: IsFavoriteUseCase
-    ): IIsFavoriteUseCase
-
-    @Binds
     @Singleton
     abstract fun bindToggleFavoriteUseCase(
         impl: ToggleFavoriteUseCase

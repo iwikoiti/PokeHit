@@ -5,7 +5,6 @@ import com.example.pokehit.usecase.ILoadFavoritePokemonsUseCase
 import com.example.pokehit.usecase.ILoadPokemonDetailsUseCase
 import com.example.pokehit.usecase.ILoadPokemonPageUseCase
 import com.example.pokehit.usecase.IObserveFavoriteIdsUseCase
-import com.example.pokehit.usecase.IIsFavoriteUseCase
 import com.example.pokehit.usecase.IRemoveFavoriteUseCase
 import com.example.pokehit.usecase.IToggleFavoriteUseCase
 import javax.inject.Inject
@@ -19,7 +18,6 @@ data class MainUseCases @Inject constructor(
 
 data class DetailUseCases @Inject constructor(
     val loadPokemonDetails: ILoadPokemonDetailsUseCase,
-    val isFavorite: IIsFavoriteUseCase,
     val toggleFavorite: IToggleFavoriteUseCase,
     val observeFavoriteIds: IObserveFavoriteIdsUseCase
 )

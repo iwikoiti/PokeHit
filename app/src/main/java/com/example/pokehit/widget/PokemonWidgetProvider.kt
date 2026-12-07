@@ -115,7 +115,9 @@ class PokemonWidgetProvider : AppWidgetProvider() {
                     R.id.widget_name,
                     pokemon.basicInfo.name.toPokemonDisplayName()
                 )
-                val imageUrl = pokemon.homeImageUrl ?: pokemon.basicInfo.imageUrl
+                // То же изображение, что и на карточке покемона: официальный арт,
+                // а не HOME-рендер (он выглядит как 3D-модель).
+                val imageUrl = pokemon.basicInfo.imageUrl
                 val bitmap = loadBitmap(imageUrl)
                 if (bitmap != null) {
                     views.setImageViewBitmap(R.id.widget_image, bitmap)

@@ -8,7 +8,6 @@ data class DetailedPokemon(
     val stats: List<PokemonStat>,
     val abilities: List<String>,
     val description: String?,
-    val homeImageUrl: String?,
     val galleryImages: List<String> = emptyList()
 )
 

@@ -210,7 +210,6 @@ class PokemonRepositoryImpl @Inject constructor(
             stats = stats,
             abilities = response.abilities.map { it.ability.name },
             description = description,
-            homeImageUrl = response.sprites.other?.home?.frontDefault,
             galleryImages = response.sprites.galleryImages(response.id)
         )
     }
