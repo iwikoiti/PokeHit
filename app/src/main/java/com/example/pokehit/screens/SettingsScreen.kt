@@ -13,8 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,12 +32,14 @@ import com.example.pokehit.R
 import com.example.pokehit.settings.AppSettings
 import com.example.pokehit.settings.ThemeMode
 import com.example.pokehit.settings.WidgetContentMode
+import com.example.pokehit.settings.WidgetUpdateInterval
 
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
     onThemeModeChange: (ThemeMode) -> Unit,
     onWidgetModeChange: (WidgetContentMode) -> Unit,
+    onWidgetIntervalChange: (WidgetUpdateInterval) -> Unit,
     onUpdateWidget: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -113,6 +113,26 @@ fun SettingsScreen(
             )
         }
 
+        Spacer(Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(R.string.settings_widget_interval),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        OptionGroup(
+            options = listOf(
+                WidgetUpdateInterval.NONE to R.string.widget_interval_none,
+                WidgetUpdateInterval.TEN_MINUTES to R.string.widget_interval_10_min,
+                WidgetUpdateInterval.THIRTY_MINUTES to R.string.widget_interval_30_min,
+                WidgetUpdateInterval.ONE_HOUR to R.string.widget_interval_1_hour,
+                WidgetUpdateInterval.ONE_DAY to R.string.widget_interval_1_day
+            ),
+            selected = settings.widgetUpdateInterval,
+            onSelect = onWidgetIntervalChange
+        )
+
         Spacer(Modifier.height(12.dp))
 
         OutlinedButton(onClick = onUpdateWidget) {
@@ -122,20 +142,6 @@ fun SettingsScreen(
             )
             Spacer(Modifier.width(8.dp))
             Text(text = stringResource(R.string.settings_widget_update))
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
-            )
-        ) {
-            Text(
-                text = stringResource(R.string.settings_widget_how_to),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(16.dp)
-            )
         }
     }
 }

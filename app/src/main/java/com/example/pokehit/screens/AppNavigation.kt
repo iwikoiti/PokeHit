@@ -140,6 +140,7 @@ fun AppNavigation(
                     settings = settings,
                     onThemeModeChange = settingsViewModel::setThemeMode,
                     onWidgetModeChange = settingsViewModel::setWidgetContentMode,
+                    onWidgetIntervalChange = settingsViewModel::setWidgetUpdateInterval,
                     onUpdateWidget = { PokemonWidgetProvider.requestUpdate(context) }
                 )
             }

@@ -15,7 +15,13 @@
     <string name="settings_widget_hint">Что показывать в виджете</string>
     <string name="settings_widget_favorites_note">Нужен хотя бы один покемон в избранном.</string>
     <string name="settings_widget_update">Обновить виджет</string>
-    <string name="settings_widget_how_to">Добавить виджет: долгое нажатие на свободном месте главного экрана → «Виджеты» → PokeHit. Виджет сам обновляется примерно раз в 30 минут; кнопка со стрелками выбирает покемона заново.</string>
+    <string name="settings_widget_interval">Обновление виджета</string>
+
+    <string name="widget_interval_none">Нет обновления</string>
+    <string name="widget_interval_10_min">Каждые 10 минут</string>
+    <string name="widget_interval_30_min">Каждые 30 минут</string>
+    <string name="widget_interval_1_hour">Каждый час</string>
+    <string name="widget_interval_1_day">Раз в день</string>
 
     <string name="widget_mode_random">Случайный покемон</string>
     <string name="widget_mode_favorites">Из избранного</string>

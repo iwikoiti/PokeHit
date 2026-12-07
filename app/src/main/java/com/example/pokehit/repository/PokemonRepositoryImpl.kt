@@ -155,19 +155,21 @@ class PokemonRepositoryImpl @Inject constructor(
             ?: frontDefault
             ?: fallbackArtworkUrl(fallbackId)
 
+    /**
+     * Галерея — те же 4 изображения, что и в TestAiPokeHit:
+     * HOME (обычный и shiny), пиксельный shiny-спрайт и официальный арт shiny.
+     * Основной обычный арт показывается отдельно крупной картинкой сверху,
+     * поэтому в галерею он не дублируется.
+     */
     private fun PokemonSprites.galleryImages(fallbackId: Int): List<String> {
         val urls = listOfNotNull(
-            other?.officialArtwork?.frontDefault,
             other?.home?.frontDefault,
             other?.home?.frontShiny,
-            other?.dreamWorld?.frontDefault,
-            frontDefault,
             frontShiny,
-            backDefault,
-            backShiny
+            other?.officialArtwork?.frontShiny
         ).filter { it.isNotBlank() }.distinct()
 
-        return urls.ifEmpty { listOf(fallbackArtworkUrl(fallbackId)) }
+        return urls.ifEmpty { listOf(primaryImageUrl(fallbackId)) }
     }
 
     override suspend fun clearCache() {

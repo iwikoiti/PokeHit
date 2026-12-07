@@ -5,6 +5,7 @@ import com.example.pokehit.settings.AppSettings
 import com.example.pokehit.settings.SettingsRepository
 import com.example.pokehit.settings.ThemeMode
 import com.example.pokehit.settings.WidgetContentMode
+import com.example.pokehit.settings.WidgetUpdateInterval
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
@@ -20,4 +21,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setWidgetContentMode(mode: WidgetContentMode) =
         settingsRepository.setWidgetContentMode(mode)
+
+    fun setWidgetUpdateInterval(interval: WidgetUpdateInterval) =
+        settingsRepository.setWidgetUpdateInterval(interval)
 }

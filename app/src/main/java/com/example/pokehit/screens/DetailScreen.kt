@@ -290,11 +290,9 @@ private fun DetailContent(
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        val galleryImages = mutableListOf<String>()
-        pokemon.homeImageUrl?.let { if (it.isNotBlank()) galleryImages.add(it) }
-        if (pokemon.basicInfo.imageUrl.isNotBlank() && !galleryImages.contains(pokemon.basicInfo.imageUrl)) {
-            galleryImages.add(pokemon.basicInfo.imageUrl)
-        }
+        val galleryImages = pokemon.galleryImages
+            .filter { it.isNotBlank() }
+            .distinct()
 
         if (galleryImages.isNotEmpty()) {
             LazyRow(

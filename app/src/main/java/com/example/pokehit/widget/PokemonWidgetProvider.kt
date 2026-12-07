@@ -1,5 +1,6 @@
 package com.example.pokehit.widget
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -17,6 +18,7 @@ import com.example.pokehit.model.toPokemonDisplayName
 import com.example.pokehit.repository.PokemonRepository
 import com.example.pokehit.settings.SettingsRepository
 import com.example.pokehit.settings.WidgetContentMode
+import com.example.pokehit.settings.WidgetUpdateInterval
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,8 +38,11 @@ import kotlin.random.Random
  * Показывает либо случайного покемона, либо случайного покемона из избранного —
  * режим берётся из [SettingsRepository] (экран «Настройки»).
  *
- * Обновляется системой раз в 30 минут (см. `res/xml/pokemon_widget_info.xml`),
- * по кнопке обновления на самом виджете и при смене режима в настройках.
+ * Периодичность автообновления тоже задаётся в настройках
+ * ([WidgetUpdateInterval]) и реализуется через [AlarmManager]:
+ * системный `updatePeriodMillis` статичен и не умеет «нет обновления»,
+ * поэтому в `res/xml/pokemon_widget_info.xml` он выставлен в 0.
+ * Ручная кнопка обновления работает независимо от настройки.
  */
 @AndroidEntryPoint
 class PokemonWidgetProvider : AppWidgetProvider() {
@@ -78,14 +83,24 @@ class PokemonWidgetProvider : AppWidgetProvider() {
         // происходит инъекция зависимостей перед обработкой действия.
         super.onReceive(context, intent)
 
-        if (intent.action == ACTION_REFRESH) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(
-                ComponentName(context, PokemonWidgetProvider::class.java)
-            )
-            if (ids.isNotEmpty()) {
-                onUpdate(context, manager, ids)
+        when (intent.action) {
+            ACTION_REFRESH -> {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(
+                    ComponentName(context, PokemonWidgetProvider::class.java)
+                )
+                if (ids.isNotEmpty()) {
+                    onUpdate(context, manager, ids)
+                }
             }
+
+            // После перезагрузки и обновления приложения будильники сбрасываются —
+            // восстанавливаем расписание из сохранённых настроек.
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED -> schedulePeriodicUpdates(
+                context,
+                settingsRepository.settings.value.widgetUpdateInterval
+            )
         }
     }
 
@@ -273,6 +288,7 @@ class PokemonWidgetProvider : AppWidgetProvider() {
 
         private const val REQUEST_OPEN_APP = 100
         private const val REQUEST_REFRESH = 101
+        private const val REQUEST_ALARM = 102
         // requestCode = REQUEST_DETAIL_BASE + pokemonId, диапазон 1000..2025
         private const val REQUEST_DETAIL_BASE = 1000
 
@@ -302,6 +318,36 @@ class PokemonWidgetProvider : AppWidgetProvider() {
             val intent = Intent(context, PokemonWidgetProvider::class.java)
                 .setAction(ACTION_REFRESH)
             context.sendBroadcast(intent)
+        }
+
+        /**
+         * Перестраивает периодические обновления под выбранный в настройках интервал.
+         * Старый будильник всегда отменяется, поэтому метод идемпотентен.
+         */
+        fun schedulePeriodicUpdates(context: Context, interval: WidgetUpdateInterval) {
+            val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+            val pendingIntent = alarmPendingIntent(context)
+
+            alarmManager.cancel(pendingIntent)
+            if (interval == WidgetUpdateInterval.NONE) return
+
+            alarmManager.setInexactRepeating(
+                AlarmManager.RTC,
+                System.currentTimeMillis() + interval.intervalMillis,
+                interval.intervalMillis,
+                pendingIntent
+            )
+        }
+
+        private fun alarmPendingIntent(context: Context): PendingIntent {
+            val intent = Intent(context, PokemonWidgetProvider::class.java)
+                .setAction(ACTION_REFRESH)
+            return PendingIntent.getBroadcast(
+                context,
+                REQUEST_ALARM,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
     }
 }

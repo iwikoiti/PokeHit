@@ -52,7 +52,8 @@ data class OtherSprites(
 )
 
 data class OfficialArtwork(
-    @SerializedName("front_default") val frontDefault: String?
+    @SerializedName("front_default") val frontDefault: String?,
+    @SerializedName("front_shiny") val frontShiny: String?
 )
 
 data class HomeSprites(
