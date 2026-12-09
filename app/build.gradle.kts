@@ -39,10 +39,6 @@ android {
     buildFeatures {
         compose = true
     }
-    testOptions {
-        // Robolectric-тесты Room/ViewModel работают с реальными Android-классами.
-        unitTests.isIncludeAndroidResources = true
-    }
 }
 
 dependencies {
@@ -58,9 +54,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
