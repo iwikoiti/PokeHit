@@ -3,6 +3,8 @@ package com.example.pokehit.repository
 import com.example.pokehit.api.ApiResult
 import com.example.pokehit.model.BasicPokemon
 import com.example.pokehit.model.DetailedPokemon
+import com.example.pokehit.model.PokemonPage
+import com.example.pokehit.model.StatFilters
 import kotlinx.coroutines.flow.Flow
 
 interface PokemonRepository {
@@ -14,6 +16,16 @@ interface PokemonRepository {
         query: String = "",
         types: Set<String> = emptySet()
     ): ApiResult<List<BasicPokemon>>
+
+    // Список с дополнительным фильтром по росту, весу и базовым характеристикам.
+    // Возвращает страницу вместе с признаком «есть ли ещё результаты».
+    suspend fun loadPokemonListWithFilters(
+        limit: Int,
+        offset: Int,
+        query: String,
+        types: Set<String>,
+        filters: StatFilters
+    ): ApiResult<PokemonPage>
 
     // Детали
     suspend fun loadPokemonDetails(pokemonId: Int): ApiResult<DetailedPokemon>

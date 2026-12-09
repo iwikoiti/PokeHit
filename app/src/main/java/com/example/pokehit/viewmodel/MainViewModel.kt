@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.pokehit.MainUseCases
 import com.example.pokehit.api.ApiResult
+import com.example.pokehit.model.StatFilters
 import com.example.pokehit.mvi.MainIntent
 import com.example.pokehit.mvi.MainState
 import com.example.pokehit.screens.component.userMessage
@@ -56,6 +57,7 @@ class MainViewModel @Inject constructor(
                     is MainIntent.ToggleFavorite -> toggleFavorite(intent.pokemonId)
                     is MainIntent.UpdateSearchQuery -> updateSearchQuery(intent.query)
                     is MainIntent.UpdateSelectedTypes -> updateSelectedTypes(intent.types)
+                    is MainIntent.ApplyStatFilters -> applyStatFilters(intent.filters)
                     is MainIntent.ResetFilters -> resetFilters()
                     is MainIntent.Refresh -> refresh()
                     is MainIntent.OpenFilterSheet -> _state.update { it.copy(showFilterSheet = true) }
@@ -105,7 +107,8 @@ class MainViewModel @Inject constructor(
                     limit = PAGE_SIZE,
                     offset = 0,
                     query = current.searchQuery,
-                    types = current.selectedTypes
+                    types = current.selectedTypes,
+                    filters = current.statFilters
                 )
             ) {
                 is ApiResult.Success -> {
@@ -143,6 +146,7 @@ class MainViewModel @Inject constructor(
 
         val query = current.searchQuery
         val types = current.selectedTypes
+        val filters = current.statFilters
         val offset = current.currentPage * PAGE_SIZE
 
         // ставим флаг до запуска корутины, иначе два быстрых вызова
@@ -156,7 +160,8 @@ class MainViewModel @Inject constructor(
                     limit = PAGE_SIZE,
                     offset = offset,
                     query = query,
-                    types = types
+                    types = types,
+                    filters = filters
                 )
             ) {
                 is ApiResult.Success -> {
@@ -223,10 +228,25 @@ class MainViewModel @Inject constructor(
         loadFirstPage()
     }
 
+    private fun applyStatFilters(filters: StatFilters) {
+        // Полный диапазон означает «без ограничения», поэтому не храним его.
+        val active = filters.filter { (field, range) -> range != field.fullRange }
+
+        searchJob?.cancel()
+        _state.update {
+            it.copy(statFilters = active, showFilterSheet = false)
+        }
+        loadFirstPage()
+    }
+
     private fun resetFilters() {
         searchJob?.cancel()
         _state.update {
-            it.copy(searchQuery = "", selectedTypes = emptySet())
+            it.copy(
+                searchQuery = "",
+                selectedTypes = emptySet(),
+                statFilters = emptyMap()
+            )
         }
         loadFirstPage()
     }

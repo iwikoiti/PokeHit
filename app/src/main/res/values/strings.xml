@@ -33,12 +33,23 @@
     <string name="widget_error">Не удалось загрузить</string>
 
     <string name="filter">Фильтр</string>
-    <string name="filter_title">Фильтр по типам</string>
+    <string name="filter_title">Фильтры</string>
+    <string name="filter_types">Типы</string>
+    <string name="filter_stats">Характеристики</string>
+    <string name="filter_apply">Применить</string>
     <string name="filter_reset_all">Сбросить всё</string>
+
+    <string name="stat_hp">HP</string>
+    <string name="stat_attack">Атака</string>
+    <string name="stat_defense">Защита</string>
+    <string name="stat_special_attack">Спец. атака</string>
+    <string name="stat_special_defense">Спец. защита</string>
+    <string name="stat_speed">Скорость</string>
 
     <string name="search">Поиск</string>
     <string name="search_hint">Поиск покемона...</string>
     <string name="clear">Очистить</string>
+    <string name="close">Закрыть</string>
     <string name="close_search">Закрыть поиск</string>
 
     <string name="loading">Загрузка...</string>

@@ -21,6 +21,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -88,12 +89,16 @@ fun AppNavigation(
                         selected = currentRoute == screen.route,
                         alwaysShowLabel = true,
                         onClick = {
-                            navController.navigate(screen.route) {
-                                popUpTo(Screen.Home.route) {
-                                    saveState = true
+                            // Повторный тап по текущей вкладке не должен
+                            // пересоздавать экран и сбрасывать прокрутку.
+                            if (currentRoute != screen.route) {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
                         }
                     )
@@ -181,6 +186,7 @@ fun AppNavigation(
             FilterBottomSheet(
                 availableTypes = mainState.availableTypes,
                 selectedTypes = mainState.selectedTypes,
+                statFilters = mainState.statFilters,
                 onTypeToggle = { type ->
                     val newSet = if (mainState.selectedTypes.contains(type)) {
                         mainState.selectedTypes - type
@@ -189,8 +195,11 @@ fun AppNavigation(
                     }
                     mainViewModel.sendIntent(MainIntent.UpdateSelectedTypes(newSet))
                 },
+                onApplyStatFilters = { filters ->
+                    mainViewModel.sendIntent(MainIntent.ApplyStatFilters(filters))
+                },
                 onClearAll = {
-                    mainViewModel.sendIntent(MainIntent.UpdateSelectedTypes(emptySet()))
+                    mainViewModel.sendIntent(MainIntent.ResetFilters)
                 },
                 onDismiss = {
                     mainViewModel.sendIntent(MainIntent.CloseFilterSheet)

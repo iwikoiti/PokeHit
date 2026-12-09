@@ -32,18 +32,6 @@ import java.net.URL
 import javax.inject.Inject
 import kotlin.random.Random
 
-/**
- * Виджет главного экрана.
- *
- * Показывает либо случайного покемона, либо случайного покемона из избранного —
- * режим берётся из [SettingsRepository] (экран «Настройки»).
- *
- * Периодичность автообновления тоже задаётся в настройках
- * ([WidgetUpdateInterval]) и реализуется через [AlarmManager]:
- * системный `updatePeriodMillis` статичен и не умеет «нет обновления»,
- * поэтому в `res/xml/pokemon_widget_info.xml` он выставлен в 0.
- * Ручная кнопка обновления работает независимо от настройки.
- */
 @AndroidEntryPoint
 class PokemonWidgetProvider : AppWidgetProvider() {
 
@@ -155,7 +143,6 @@ class PokemonWidgetProvider : AppWidgetProvider() {
         return views
     }
 
-    /** Что показать, если сеть не ответила за [UPDATE_TIMEOUT_MS]. */
     private fun buildFallbackViews(context: Context): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_pokemon)
         views.setTextViewText(R.id.widget_name, context.getString(R.string.widget_error))
@@ -204,11 +191,6 @@ class PokemonWidgetProvider : AppWidgetProvider() {
         }.getOrNull()
     }
 
-    /**
-     * Картинки покемонов большие (512+ px), а RemoteViews не умеет передавать
-     * Bitmap больше ~1 МБ. Сначала уменьшаем через inSampleSize (дешёвое
-     * декодирование), затем подгоняем точный размер через createScaledBitmap.
-     */
     private fun decodeScaled(bytes: ByteArray): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -250,11 +232,6 @@ class PokemonWidgetProvider : AppWidgetProvider() {
         )
     }
 
-    /**
-     * Открывает приложение сразу на экране конкретного покемона.
-     * requestCode уникален для каждого id, иначе PendingIntent-ы
-     * с одинаковым requestCode перетирают друг друга вместе с extra.
-     */
     private fun detailIntent(context: Context, pokemonId: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_POKEMON_ID, pokemonId)
@@ -300,16 +277,10 @@ class PokemonWidgetProvider : AppWidgetProvider() {
 
         private const val LOAD_ATTEMPTS = 3
 
-        /**
-         * 360 px — компромисс: картинка заметно крупнее прежних 320 px,
-         * но ARGB_8888 360×360 ≈ 0.5 МБ и не пробивает лимит транзакции
-         * RemoteViews (~1 МБ).
-         */
         private const val MAX_IMAGE_SIZE = 360
         private const val NETWORK_TIMEOUT_MS = 5_000
         private const val UPDATE_TIMEOUT_MS = 9_000L
 
-        /** Просит систему перерисовать все экземпляры виджета. */
         fun requestUpdate(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(
@@ -322,10 +293,7 @@ class PokemonWidgetProvider : AppWidgetProvider() {
             context.sendBroadcast(intent)
         }
 
-        /**
-         * Перестраивает периодические обновления под выбранный в настройках интервал.
-         * Старый будильник всегда отменяется, поэтому метод идемпотентен.
-         */
+
         fun schedulePeriodicUpdates(context: Context, interval: WidgetUpdateInterval) {
             val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
             val pendingIntent = alarmPendingIntent(context)

@@ -1,6 +1,7 @@
 package com.example.pokehit.mvi
 
 import com.example.pokehit.model.BasicPokemon
+import com.example.pokehit.model.StatFilters
 
 data class MainState(
     // Данные
@@ -24,6 +25,8 @@ data class MainState(
     // Поиск и фильтры
     val searchQuery: String = "",
     val selectedTypes: Set<String> = emptySet(),
+    // Диапазоны роста, веса, опыта и базовых характеристик
+    val statFilters: StatFilters = emptyMap(),
 
     // Доступные типы для фильтрации
     val availableTypes: List<String> = listOf(

@@ -9,7 +9,11 @@ import com.example.pokehit.database.AppDatabase
 import com.example.pokehit.database.FavoritePokemonEntity
 import com.example.pokehit.model.BasicPokemon
 import com.example.pokehit.model.DetailedPokemon
+import com.example.pokehit.model.PokemonMetrics
+import com.example.pokehit.model.PokemonPage
 import com.example.pokehit.model.PokemonStat
+import com.example.pokehit.model.StatFilters
+import com.example.pokehit.model.matchesAll
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -44,6 +48,11 @@ class PokemonRepositoryImpl @Inject constructor(
 
     private val typesMutex = Mutex()
     private val typeMembersCache = mutableMapOf<String, Set<String>>()
+
+    // Характеристики уже загруженных покемонов. Нужны, чтобы при листании
+    // отфильтрованного списка не скачивать одни и те же ответы повторно.
+    private val metricsMutex = Mutex()
+    private val metricsCache = mutableMapOf<Int, BasicPokemon>()
 
     override suspend fun loadPokemonDetails(pokemonId: Int): ApiResult<DetailedPokemon> {
         cacheMutex.withLock { cache[pokemonId]?.let { return ApiResult.Success(it) } }
@@ -123,7 +132,8 @@ class PokemonRepositoryImpl @Inject constructor(
                 id = response.id,
                 name = response.name,
                 imageUrl = response.sprites.primaryImageUrl(response.id),
-                types = response.types.map { it.type.name }
+                types = response.types.map { it.type.name },
+                metrics = response.toMetrics()
             )
         } catch (e: CancellationException) {
             throw e
@@ -140,6 +150,13 @@ class PokemonRepositoryImpl @Inject constructor(
 
     private fun fallbackArtworkUrl(id: Int): String =
         "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$id.png"
+
+    private fun PokemonResponse.toMetrics(): PokemonMetrics = PokemonMetrics(
+        height = height,
+        weight = weight,
+        baseExperience = baseExperience,
+        stats = stats.associate { it.stat.name.lowercase() to it.baseStat }
+    )
 
     private fun idFromUrl(url: String): Int? =
         url.trimEnd('/').substringAfterLast('/').toIntOrNull()
@@ -171,6 +188,9 @@ class PokemonRepositoryImpl @Inject constructor(
         typesMutex.withLock {
             typeMembersCache.clear()
         }
+        metricsMutex.withLock {
+            metricsCache.clear()
+        }
         Log.d("PokeRepo", "Cache cleared")
     }
 
@@ -184,7 +204,8 @@ class PokemonRepositoryImpl @Inject constructor(
             id = response.id,
             name = response.name,
             imageUrl = imageUrl,
-            types = response.types.map { it.type.name }
+            types = response.types.map { it.type.name },
+            metrics = response.toMetrics()
         )
 
         val stats = response.stats.map { stat ->
@@ -298,34 +319,14 @@ class PokemonRepositoryImpl @Inject constructor(
             Log.d("PokeRepo", "loadPokemonListWithTypes: limit=$limit, offset=$offset, query=$query, types=$types")
 
             val index = getNameIndex()
-
-            val typeFilter: Set<String>? = if (types.isEmpty()) {
-                null
-            } else {
-                types.map { getTypeMembers(it) }
-                    .reduce { acc, names -> acc intersect names }
-            }
-
-            val filtered = index.filter { item ->
-                (typeFilter == null || item.name.lowercase() in typeFilter) &&
-                        item.matchesQuery(query)
-            }
+            val filtered = findCandidates(index, query, types)
 
             val slice = filtered.drop(offset).take(limit)
             if (slice.isEmpty()) {
                 return ApiResult.Success(emptyList())
             }
 
-            val semaphore = Semaphore(permits = 8)
-            val items = coroutineScope {
-                slice.map { item ->
-                    async {
-                        semaphore.withPermit { loadBasicPokemon(item) }
-                    }
-                }.awaitAll()
-            }
-
-            ApiResult.Success(items)
+            ApiResult.Success(loadBasicPokemons(slice))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -334,7 +335,148 @@ class PokemonRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun loadPokemonListWithFilters(
+        limit: Int,
+        offset: Int,
+        query: String,
+        types: Set<String>,
+        filters: StatFilters
+    ): ApiResult<PokemonPage> {
+        return try {
+            val index = getNameIndex()
+            val candidates = findCandidates(index, query, types)
+
+            if (filters.isEmpty()) {
+                val slice = candidates.drop(offset).take(limit)
+                val items = if (slice.isEmpty()) {
+                    emptyList()
+                } else {
+                    loadBasicPokemons(slice)
+                }
+                return ApiResult.Success(
+                    PokemonPage(
+                        items = items,
+                        hasMore = offset + items.size < candidates.size
+                    )
+                )
+            }
+
+            ApiResult.Success(loadStatFilteredPage(candidates, filters, limit, offset))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("PokeRepo", "loadPokemonListWithFilters failed", e)
+            ApiResult.Error(e)
+        }
+    }
+
+    /**
+     * Имена, подходящие под поиск и фильтр по типам.
+     * Типы пересекаются: покемон должен иметь все выбранные типы.
+     */
+    private suspend fun findCandidates(
+        index: List<PokemonListItem>,
+        query: String,
+        types: Set<String>
+    ): List<PokemonListItem> {
+        val typeFilter: Set<String>? = if (types.isEmpty()) {
+            null
+        } else {
+            types.map { getTypeMembers(it) }
+                .reduce { acc, names -> acc intersect names }
+        }
+
+        return index.filter { item ->
+            (typeFilter == null || item.name.lowercase() in typeFilter) &&
+                    item.matchesQuery(query)
+        }
+    }
+
+    /**
+     * Страница с фильтром по характеристикам.
+     *
+     * PokeAPI не умеет искать по диапазону статов, поэтому характеристики
+     * загружаются по ходу перебора кандидатов и кешируются. Перебор идёт
+     * с начала списка и останавливается, когда набрана нужная страница.
+     */
+    private suspend fun loadStatFilteredPage(
+        candidates: List<PokemonListItem>,
+        filters: StatFilters,
+        limit: Int,
+        offset: Int
+    ): PokemonPage {
+        val items = mutableListOf<BasicPokemon>()
+        var skipped = 0
+        var cursor = 0
+
+        while (cursor < candidates.size) {
+            val chunk = candidates.subList(
+                cursor,
+                minOf(cursor + STAT_BATCH_SIZE, candidates.size)
+            )
+            cursor += chunk.size
+
+            for (pokemon in loadBasicPokemonsFromCache(chunk)) {
+                val metrics = pokemon.metrics ?: continue
+                if (!metrics.matchesAll(filters)) continue
+
+                if (skipped < offset) {
+                    skipped++
+                    continue
+                }
+
+                if (items.size >= limit) {
+                    return PokemonPage(items, hasMore = true)
+                }
+                items += pokemon
+            }
+        }
+
+        return PokemonPage(items, hasMore = false)
+    }
+
+    /** Загружает характеристики, по возможности беря их из кеша. */
+    private suspend fun loadBasicPokemonsFromCache(
+        items: List<PokemonListItem>
+    ): List<BasicPokemon> {
+        val cached = metricsMutex.withLock {
+            items.associate { it.id to metricsCache[it.id] }
+        }
+        val missing = items.filter { cached[it.id] == null }
+
+        val loaded = if (missing.isEmpty()) {
+            emptyList()
+        } else {
+            loadBasicPokemons(missing).also { result ->
+                metricsMutex.withLock {
+                    result.forEach { pokemon ->
+                        if (pokemon.metrics != null) {
+                            metricsCache[pokemon.id] = pokemon
+                        }
+                    }
+                }
+            }
+        }
+        val loadedById = loaded.associateBy { it.id }
+
+        return items.mapNotNull { cached[it.id] ?: loadedById[it.id] }
+    }
+
+    private suspend fun loadBasicPokemons(
+        items: List<PokemonListItem>
+    ): List<BasicPokemon> {
+        val semaphore = Semaphore(permits = 8)
+        return coroutineScope {
+            items.map { item ->
+                async {
+                    semaphore.withPermit { loadBasicPokemon(item) }
+                }
+            }.awaitAll()
+        }
+    }
+
     private companion object {
         const val MAX_CACHE_SIZE = 100
+        const val STAT_BATCH_SIZE = 20
     }
 }

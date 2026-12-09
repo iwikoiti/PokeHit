@@ -12,7 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,8 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.example.pokehit.R
 import com.example.pokehit.model.BasicPokemon
 import com.example.pokehit.model.toPokemonDisplayName
 
@@ -80,10 +84,15 @@ fun PokemonItem(
                 }
             }
 
-            Checkbox(
-                checked = isFavorite,
-                onCheckedChange = { onToggleFavorite() }
-            )
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    painter = painterResource(
+                        id = if (isFavorite) R.drawable.baseline_favorite_24
+                        else R.drawable.outline_favorite_24
+                    ),
+                    contentDescription = stringResource(R.string.favorite)
+                )
+            }
         }
     }
 }

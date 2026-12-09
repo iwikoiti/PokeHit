@@ -68,9 +68,37 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(state.searchQuery, state.selectedTypes) {
-        if (state.filteredPokemons.isNotEmpty()) {
+    // Подпись фильтров: нужна, чтобы отличить реальное изменение условий
+    // от возврата на вкладку. Раньше эффект запускался при каждом
+    // восстановлении экрана и сбрасывал прокрутку наверх.
+    val filterSignature = buildString {
+        append(state.searchQuery)
+        append('|')
+        append(state.selectedTypes.sorted().joinToString(","))
+        append('|')
+        append(
+            state.statFilters.entries
+                .sortedBy { it.key.ordinal }
+                .joinToString(",") { "${it.key.name}:${it.value.first}-${it.value.last}" }
+        )
+    }
+    var previousFilterSignature by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingScrollToTop by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(filterSignature) {
+        val previous = previousFilterSignature
+        previousFilterSignature = filterSignature
+        if (previous != null && previous != filterSignature) {
+            pendingScrollToTop = true
+        }
+    }
+
+    // Ждём, пока новый отфильтрованный список появится, и только тогда
+    // переводим прокрутку в начало.
+    LaunchedEffect(pendingScrollToTop, state.filteredPokemons.isNotEmpty()) {
+        if (pendingScrollToTop && state.filteredPokemons.isNotEmpty()) {
             listState.scrollToItem(0)
+            pendingScrollToTop = false
         }
     }
 
@@ -238,7 +266,8 @@ fun MainScreen(
                                 Text(
                                     text = stringResource(
                                         if (state.searchQuery.isNotBlank() ||
-                                            state.selectedTypes.isNotEmpty()
+                                            state.selectedTypes.isNotEmpty() ||
+                                            state.statFilters.isNotEmpty()
                                         ) {
                                             R.string.nothing_found
                                         } else {
